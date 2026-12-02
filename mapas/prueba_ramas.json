@@ -1,0 +1,58 @@
+{
+	"version": 1,
+	"nombre": "prueba de ramas",
+	"modo": "sala",
+	"piso": "piso_tierra",
+	"musica": "sigilo.ogg",
+	"objetivo": "Habla con esos 3 retrasados",
+	"intro": "Narración: Habla con los tres.\n# Este mapa es solo para probar los guiones.",
+	"salida": 0,
+	"ordenes": false,
+	"momento": "",
+	"jugador": "",
+	"fondo": "",
+	"filas": [
+		"TTTTTTTTTTTTTT",
+		"TJJJJJJJJJJJJT",
+		"T............T",
+		"T..n...n...n.T",
+		"T............T",
+		"TLLTTTTTTTTTTT",
+		".......k..k...",
+		"..P...........",
+		"............S.",
+		".............."
+	],
+	"datos": {
+		"3,3": {
+			"figura": "empleado",
+			"quien": "Patadas",
+			"interaccion": "",
+			"texto": "Holis, quieres una patada?\n> sí\n\tAh bueno\n\tPateo\n> no -> repite\n\tPego\n\tPero ya en serio...\n\tNo la quieres?",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		},
+		"7,3": {
+			"figura": "karen",
+			"quien": "La gorda, la mejor taquera",
+			"interaccion": "besarse a la taquera",
+			"texto": "? veces 2\n\tOtra vez tú.\n? si no\n\tHola guapa.\nQuieres un taco?\n> sí\n\tVa. Con salsa?   # pregunta dentro de otra\n\t> sí\n\t\t+ salsa\n\t\tFierro, con todo.\n\t> no\n\t\tVa, sin salsa.\n\tAquí tienes tu taco y un huevo de pilón.\n> no -> cortar\n\tNi modo. Luego vienes.",
+			"voz": "camila",
+			"entrada": "no",
+			"despues": "grupo",
+			"grupo": "A"
+		},
+		"11,3": {
+			"figura": "pepe",
+			"quien": "Llavero",
+			"interaccion": "",
+			"texto": "? salsa\n\tSe te nota que comiste salsa.\n? si no\n\tHuele a tacos por allá.\nTraes una llave?\n> sí, mira ? llave\n\tQué bonita.\n> no\n\tHay una tirada por ahí.\n\t-> cortar",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		}
+	}
+}

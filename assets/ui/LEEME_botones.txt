@@ -1,0 +1,23 @@
+SPRITES DE LOS CONTROLES TÁCTILES
+
+En esta carpeta (assets/ui/), con estos nombres exactos:
+
+  boton_accion.png           16 x 16    YA PUESTO: tu botón A verde
+  boton_accion_hundido.png   16 x 16    YA PUESTO: el mismo, con la tapa abajo
+  joystick_base.png          80 x 80    falta (se ve como círculo)
+  joystick_perilla.png       32 x 32    falta (se ve como círculo)
+
+- Usa fondo transparente.
+- El botón de acción se dibuja a 64 x 64: usa 16, 32 o 64 px para que no se
+  deforme. El joystick puedes dibujarlo a la mitad (40x40 y 16x16).
+- Para verlos en PC: Opciones > Controles táctiles: Sí, y entra a un nivel.
+
+Íconos de las pistas dentro del nivel:
+  tecla_e.png    se muestra con teclado (derivada de tu botón gris)
+  tecla_a.png    se muestra con control o táctil
+
+Íconos de los otros dos botones (16 x 16; también son los botones táctiles):
+  tecla_b.png    botón B (botón 2)
+  tecla_x.png    botón 3
+Estos dos los genera herramientas/gen_v5.py: si los cambias, no vuelvas a correrlo
+sin respaldarlos.

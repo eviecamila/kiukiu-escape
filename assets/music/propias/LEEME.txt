@@ -1,0 +1,23 @@
+PON AQUÍ TUS ROLAS
+
+Copia en esta carpeta un archivo .ogg, .mp3 o .wav.
+
+1. Para REEMPLAZAR una rola del juego, ponle uno de estos nombres:
+
+   menu     -> menú, decisión de Sinaloa, final y editor
+   piano    -> formulario del ave
+   granja   -> cinemáticas, Cap. 4, Cap. 5 y camino
+   sigilo   -> Cap. 6 Camila y la interrupción de Louis Z.
+   escape   -> Cap. 6 Pepe, viaje y roguelite
+   jefe     -> jefe final
+   intro    -> la intro del arranque (si no existe, suena menu). Se desvanece
+               al pasar al menú.
+
+   Ejemplo: jefe.mp3 suena en lugar de la rola original del jefe.
+   No hace falta tocar código. Para regresar a la original, borra tu archivo.
+
+2. Para usarla solo en UN MAPA, ponle el nombre que quieras y elígela en el
+   editor, en "Música". Si abres el editor antes de que Godot termine de
+   importarla, no va a salir en la lista: cierra y vuelve a entrar.
+
+Deja un solo archivo por nombre (si hay jefe.ogg y jefe.mp3, suena el .ogg).

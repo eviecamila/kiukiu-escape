@@ -3,12 +3,12 @@
 importer="font_data_dynamic"
 type="FontFile"
 uid="uid://dmsgnyy4g4sev"
-path="res://.godot/imported/PixelifySans-VariableFont_wght.ttf-a6434cfb9303e40f7a8c26dd664ee6eb.fontdata"
+path="res://.godot/imported/PixelifySans-VariableFont_wght.ttf-0f941cc0c3b82aa621576e4e293ca5ff.fontdata"
 
 [deps]
 
-source_file="res://Assets/fonts/pixelifysans/PixelifySans-VariableFont_wght.ttf"
-dest_files=["res://.godot/imported/PixelifySans-VariableFont_wght.ttf-a6434cfb9303e40f7a8c26dd664ee6eb.fontdata"]
+source_file="res://assets/fonts/pixelifysans/PixelifySans-VariableFont_wght.ttf"
+dest_files=["res://.godot/imported/PixelifySans-VariableFont_wght.ttf-0f941cc0c3b82aa621576e4e293ca5ff.fontdata"]
 
 [params]
 
@@ -21,6 +21,7 @@ msdf_pixel_range=8
 msdf_size=48
 allow_system_fallback=true
 force_autohinter=false
+modulate_color_glyphs=false
 hinting=1
 subpixel_positioning=4
 keep_rounding_remainders=true

@@ -1,0 +1,66 @@
+{
+	"version": 1,
+	"nombre": "prueba de preguntas",
+	"modo": "sala",
+	"piso": "piso_pasto",
+	"musica": "escape.ogg",
+	"objetivo": "",
+	"intro": "",
+	"salida": 0,
+	"ordenes": false,
+	"momento": "",
+	"jugador": "",
+	"filas": [
+		"..............",
+		"..............",
+		"..............",
+		"..........C...",
+		"......n.......",
+		"..............",
+		"..............",
+		"..P...........",
+		"............S.",
+		".............."
+	],
+	"datos": {
+		"6,4": {
+			"figura": "empleado",
+			"quien": "Personaje",
+			"interaccion": "",
+			"texto": "Holissss...\nquieres un beso?\n{sí:\npos sigue queriendo\n:}{no:\nok\n}\nespera... eres la yvonne\n{sí:\nok, pues ten\nmuak\n}{no:\nno lo eres?\nah pues chinga tu madre\n}\npasatela bonito",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		},
+		"10,3": {
+			"interaccion": "",
+			"dentro": {
+				"version": 1,
+				"nombre": "interior",
+				"modo": "sala",
+				"piso": "piso_pasto",
+				"musica": "escape.ogg",
+				"objetivo": "",
+				"intro": "",
+				"salida": 0,
+				"ordenes": false,
+				"momento": "",
+				"jugador": "",
+				"filas": [
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"......P.......",
+					"..............",
+					"......S......."
+				],
+				"datos": {}
+			}
+		}
+	}
+}

@@ -1,0 +1,306 @@
+{
+	"version": 1,
+	"nombre": "un beso de la camila",
+	"modo": "sala",
+	"piso": "piso_pasto",
+	"musica": "sigilo.ogg",
+	"objetivo": "besa a la gorda porfas",
+	"intro": "Hola mamu",
+	"salida": 3,
+	"ordenes": false,
+	"momento": "",
+	"jugador": "karen",
+	"fondo": "",
+	"filas": [
+		"................",
+		"................",
+		"......S.......S.",
+		"................",
+		"................",
+		".C....C.........",
+		"................",
+		"HHHHHHDHHHHHHHHH",
+		"...........Pn...",
+		"................",
+		"...c..c.c.......",
+		"................",
+		"....q.......Q...",
+		".....x..........",
+		"................",
+		"................",
+		"......k.........",
+		"..............S."
+	],
+	"datos": {
+		"1,5": {
+			"interaccion": "seguir a la gorda",
+			"dentro": {
+				"version": 1,
+				"nombre": "interior",
+				"modo": "sala",
+				"piso": "piso_tierra",
+				"musica": "sigilo.ogg",
+				"objetivo": "",
+				"intro": "",
+				"salida": 0,
+				"ordenes": false,
+				"momento": "",
+				"jugador": "karen",
+				"fondo": "",
+				"filas": [
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"......P.......",
+					"..............",
+					"......S......."
+				],
+				"datos": {}
+			},
+			"ancho": 5,
+			"alto": 6,
+			"profundidad": 4
+		},
+		"6,5": {
+			"interaccion": "Entrar a culiar",
+			"dentro": {
+				"version": 1,
+				"nombre": "interior",
+				"modo": "sala",
+				"piso": "piso_concreto",
+				"musica": "coyeye.ogg",
+				"objetivo": "",
+				"intro": "junta las gordas que puedas, y luego besas a la camila, va?",
+				"salida": 0,
+				"ordenes": false,
+				"momento": "",
+				"jugador": "karen",
+				"fondo": "",
+				"filas": [
+					"..............",
+					"..............",
+					"U.............",
+					"..............",
+					"...g..........",
+					"..........g...",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					".....g........",
+					"..............",
+					"..............",
+					"......P.......",
+					"......S......."
+				],
+				"datos": {
+					"0,2": {
+						"grupo": "A",
+						"interaccion": ""
+					}
+				},
+				"plantas": [
+					{
+						"modo": "sala",
+						"piso": "piso_concreto",
+						"filas": [
+							"..............",
+							"..............",
+							"B.............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							"..............",
+							".............."
+						],
+						"datos": {
+							"0,2": {
+								"grupo": "A",
+								"interaccion": ""
+							}
+						}
+					}
+				]
+			},
+			"ancho": 3,
+			"alto": 3,
+			"profundidad": 4
+		},
+		"6,7": {
+			"grupo": "A"
+		},
+		"12,8": {
+			"figura": "camila",
+			"quien": "Camila, la morra chichona",
+			"interaccion": "Recibir un beso de la Camila",
+			"texto": "Holissss...\n¿Quieres un beso?\n> sí\n\tpos sigue queriendo\n> no\n\tok\nespera... ¿Eres la yvonne?\n> sí\n\tok, pues ten\n\tmuak 💋\n\tten un huevo de paso prrita\n\t¡¡¡¡Te amo mucho Yvonne!!!!\n> no\n\tno lo eres?\n\tah pues chinga tu madre\n\t-> cortar\npasatela bonito",
+			"voz": "camila",
+			"entrada": "no",
+			"despues": "huevo",
+			"grupo": "A"
+		},
+		"3,10": {
+			"grupo": "A",
+			"tipo": "cuestionario",
+			"nivel": 2,
+			"titulo": "",
+			"mensaje": "",
+			"reto": "limitado",
+			"vidas": 1,
+			"segundos": 5,
+			"movimientos": 10,
+			"al_perder": "reintentar",
+			"mapa": "",
+			"dentro": {},
+			"personaje": "",
+			"fondo": "",
+			"banco": "",
+			"preguntas": [
+				{
+					"p": "apoco sí putito",
+					"ops": [
+						"yo siempre",
+						"no"
+					],
+					"bien": [
+						0
+					]
+				},
+				{
+					"p": "que harías si recibes un beso de la camila",
+					"ops": [
+						"regresarselo, no me gustó",
+						"ACUSARLA CON YVONNE",
+						"PUES CHAD NO? MEJOR UN BESO DE 3: LA EVIE, LA CAMILA Y LA YVONNE"
+					],
+					"bien": [
+						0,
+						2
+					]
+				}
+			],
+			"orden": "azar",
+			"revolver": true,
+			"pasar": 0,
+			"columnas": 3,
+			"renglones": 3,
+			"estados": [
+				"libre",
+				"OBEDECE"
+			],
+			"meta": 0,
+			"al_azar": true,
+			"inicial": []
+		},
+		"6,10": {
+			"grupo": "A",
+			"tipo": "estados",
+			"nivel": 2,
+			"titulo": "Deja todo en \"Sí Somos",
+			"mensaje": "",
+			"reto": "libre",
+			"vidas": 3,
+			"segundos": 30,
+			"movimientos": 10,
+			"al_perder": "reintentar",
+			"mapa": "",
+			"dentro": {},
+			"personaje": "",
+			"fondo": "",
+			"banco": "",
+			"preguntas": [],
+			"orden": "fijo",
+			"revolver": true,
+			"pasar": 0,
+			"columnas": 5,
+			"renglones": 6,
+			"estados": [
+				"Putos",
+				"Sí somos",
+				"Chupas"
+			],
+			"meta": 1,
+			"al_azar": true,
+			"inicial": []
+		},
+		"8,10": {
+			"grupo": "A",
+			"tipo": "plataforma",
+			"nivel": 2,
+			"titulo": "",
+			"mensaje": "FELICIDADES PUTITO",
+			"reto": "libre",
+			"vidas": 3,
+			"segundos": 30,
+			"movimientos": 10,
+			"al_perder": "reintentar",
+			"mapa": "",
+			"dentro": {
+				"version": 1,
+				"nombre": "mapa de la computadora",
+				"modo": "plataforma",
+				"piso": "piso_tierra",
+				"musica": "",
+				"objetivo": "",
+				"intro": "",
+				"salida": 0,
+				"ordenes": false,
+				"momento": "",
+				"jugador": "",
+				"fondo": "",
+				"filas": [
+					"........................",
+					"........................",
+					"ERRRR...................",
+					"ERRRRRRRRRR.............",
+					"E.........R.............",
+					"RRRRRRERRRR.............",
+					"......E...R.............",
+					"......EHHHR.............",
+					".P....EHHHR............M",
+					"RRRRRRRRRRRRRRRRRRRRRRRR"
+				],
+				"datos": {}
+			},
+			"personaje": "",
+			"fondo": "",
+			"banco": "",
+			"preguntas": [],
+			"orden": "fijo",
+			"revolver": true,
+			"pasar": 0,
+			"columnas": 3,
+			"renglones": 3,
+			"estados": [
+				"libre",
+				"OBEDECE"
+			],
+			"meta": 0,
+			"al_azar": true,
+			"inicial": []
+		},
+		"4,12": {
+			"quien": "El viejo guango",
+			"interaccion": "Patearlo",
+			"texto": "ey verga, no me pegues\nbueno...\nves a esa escuaca de alla?\n> sí\n    ah, pues, es la escualida de turno\n    ve y besala\n    quieres saber algo de esa cabrona de alla?\n    > sí\n        ah pues, es trans 🥵\n    > no -> repite\n        pero ya cabrona\n        ...\n        ¿No te gustaría saber?\n> no -> repite\n    pinche huerca ciega...\n    ya en serio\n    ¿Sí la ves?",
+			"voz": "",
+			"vision": 3,
+			"actitud": "gallinas",
+			"oido": "ordena",
+			"mira": "abajo"
+		}
+	}
+}

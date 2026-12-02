@@ -1,0 +1,56 @@
+extends RefCounted
+## Preguntas de las computadoras. La PRIMERA opción de cada una es la correcta
+## (el juego las revuelve). Agrega o cambia las que quieras con el mismo formato.
+## Todas son [PROV]: las de historia salen de tus notas del Acto I.
+
+const PREGUNTAS = [
+	{"p": "¿En qué ciudad nace Kiu?",
+		"ops": ["Obregón, Sonora", "Cozumel", "Guadalajara"]},
+	{"p": "¿Qué empresa tiene la granja en Cozumel?",
+		"ops": ["Daisy Chicks", "La Gallinita Voladora", "QWays"]},
+	{"p": "¿A quién conectó Kiu como su mamá?",
+		"ops": ["Karen", "Camila", "Evelyn"]},
+	{"p": "¿Quién es el encargado de la granja?",
+		"ops": ["Pepe Peña", "Louis Ziegler", "Karen"]},
+	{"p": "¿Cómo se llama la app de mapas del smartwatch?",
+		"ops": ["QWays", "Chat", "Ajustes"]},
+	{"p": "¿Cuántos cacareos usa Kiu para presionar un lugar del reloj?",
+		"ops": ["3", "1", "2"]},
+	{"p": "¿Cuántos días suele tardar en incubarse un huevo de gallina?",
+		"ops": ["21", "7", "60"]},
+	{"p": "¿Con qué parte del cuerpo trituran la comida las gallinas?",
+		"ops": ["La molleja", "El buche", "La cresta"]},
+]
+
+const SQL = [
+	{"p": "Tabla gallinas. Muestra todas sus filas y columnas.",
+		"ops": ["SELECT * FROM gallinas;", "GET * FROM gallinas;", "SELECT gallinas FROM *;"]},
+	{"p": "Muestra solo las gallinas con estado 'obediente'.",
+		"ops": ["SELECT * FROM gallinas WHERE estado = 'obediente';",
+			"SELECT * FROM gallinas IF estado = 'obediente';",
+			"SELECT * WHERE estado = 'obediente' FROM gallinas;"]},
+	{"p": "Pon en 0 la obediencia de todas las gallinas.",
+		"ops": ["UPDATE gallinas SET obediencia = 0;",
+			"SET gallinas obediencia = 0;",
+			"UPDATE gallinas obediencia = 0;"]},
+	{"p": "Tabla jaulas. Abre SOLO la jaula con id 7.",
+		"ops": ["UPDATE jaulas SET abierta = 1 WHERE id = 7;",
+			"UPDATE jaulas SET abierta = 1;",
+			"OPEN jaulas WHERE id = 7;"]},
+	{"p": "Cuenta cuántas gallinas hay.",
+		"ops": ["SELECT COUNT(*) FROM gallinas;",
+			"SELECT SUM(*) FROM gallinas;",
+			"COUNT gallinas;"]},
+	{"p": "Ordena las gallinas de mayor a menor obediencia.",
+		"ops": ["SELECT * FROM gallinas ORDER BY obediencia DESC;",
+			"SELECT * FROM gallinas ORDER BY obediencia ASC;",
+			"SELECT * FROM gallinas SORT obediencia DESC;"]},
+	{"p": "Tabla ordenes. Borra SOLO la orden con id 3.",
+		"ops": ["DELETE FROM ordenes WHERE id = 3;",
+			"DELETE FROM ordenes;",
+			"REMOVE id = 3 FROM ordenes;"]},
+	{"p": "Registra a Kiu en la columna nombre de gallinas.",
+		"ops": ["INSERT INTO gallinas (nombre) VALUES ('Kiu');",
+			"ADD INTO gallinas (nombre) VALUES ('Kiu');",
+			"INSERT gallinas SET VALUES 'Kiu';"]},
+]
