@@ -1,0 +1,62 @@
+{
+	"version": 1,
+	"nombre": "prueba variables",
+	"modo": "sala",
+	"piso": "piso_tierra",
+	"musica": "escape.ogg",
+	"objetivo": "Habla con los tres y sal",
+	"intro": "",
+	"salida": 0,
+	"ordenes": false,
+	"momento": "",
+	"salida_si": "taco y hablar_1 y hablar_3",
+	"salida_pista": "Todavía falta: el taco, la patada y enseñarle la llave al llavero.",
+	"lugar": "",
+	"region": "",
+	"filas": [
+		"########################",
+		"#......................#",
+		"#......................#",
+		"#......................#",
+		"#..........n...........#",
+		"#....n...........n.....#",
+		"#......................#",
+		"#......................#",
+		"#...k..................#",
+		"#.P..................S.#",
+		"#......................#",
+		"########################"
+	],
+	"datos": {
+		"5,5": {
+			"figura": "empleado",
+			"quien": "Taquera",
+			"interaccion": "Hablar con la taquera",
+			"texto": "? veces 2\n\tOtra vez tú.\n? si no\n\tHola guapa.\nQuieres un taco?\n> sí\n\tVa. Con salsa?   # pregunta dentro de otra\n\t> sí\n\t\t+ salsa\n\t\tFierro, con todo.\n\t> no\n\t\tVa, sin salsa.\n\tAquí tienes tu taco y un huevo de pilón.\n\t>taco = true\n\t>hablar_2 = true\n> no -> cortar\n\tNi modo. Luego vienes.\n",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		},
+		"11,4": {
+			"figura": "pepe",
+			"quien": "Personaje 2",
+			"interaccion": "Hablar",
+			"texto": "Holis, quieres una patada?\n> sí\n\tAh bueno\n\tPateo\n\t>hablar_1 = true\n> no -> repite\n\tPego\n\tPero ya en serio...\n\tNo la quieres?\n",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		},
+		"17,5": {
+			"figura": "karen",
+			"quien": "Llavero",
+			"interaccion": "Hablar con el llavero",
+			"texto": "? salsa\n\tSe te nota que comiste salsa.\n? si no\n\tHuele a tacos por allá.\nTraes una llave?\n> sí, mira ? llave\n\tQué bonita.\n\t>hablar_3 = true\n> no\n\tHay una tirada por ahí.\n\t-> cortar\n",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		}
+	}
+}

@@ -1,0 +1,142 @@
+{
+	"version": 1,
+	"nombre": "mi mapa",
+	"modo": "sala",
+	"piso": "piso_tierra",
+	"musica": "escape.ogg",
+	"objetivo": "",
+	"intro": "",
+	"salida": 0,
+	"salida_si": "",
+	"salida_pista": "",
+	"lugar": "",
+	"region": "",
+	"ordenes": false,
+	"momento": "",
+	"jugador": "",
+	"fondo": "",
+	"filas": [
+		"..............................",
+		"..............................",
+		"...........................S..",
+		"....###...##..................",
+		".......####...................",
+		"..........#####...............",
+		"..............................",
+		"..............................",
+		".......n......................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..............................",
+		"..P...........................",
+		"..............................",
+		".............................."
+	],
+	"datos": {
+		"4,3": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"5,3": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"6,3": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"7,4": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"8,4": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"9,4": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"10,3": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"11,3": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"10,4": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"10,5": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"11,5": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"12,5": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"13,5": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"14,5": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"7,8": {
+			"figura": "camila",
+			"quien": "La golda",
+			"interaccion": "molestar a la golda malvada",
+			"texto": "chupas\nxD",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		}
+	},
+	"variables": [],
+	"cutscenes": [
+		{
+			"name": "Cutscene 1",
+			"frames": [
+				{
+					"id": 1,
+					"image": "res://assets/cinematicas/yate.png",
+					"text": "Puro samayates\n",
+					"autoskip_time": 0.0,
+					"can_skip": false
+				},
+				{
+					"id": 2,
+					"image": "res://assets/cinematicas/incubadora.png",
+					"text": "Aqui la camila se follaba las gallinas",
+					"autoskip_time": 0.0,
+					"can_skip": true
+				}
+			]
+		}
+	]
+}

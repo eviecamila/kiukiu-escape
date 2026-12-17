@@ -1,10 +1,189 @@
-# Kiu Kiu Escape (prototipo v10 · versión 0.10.0)
+# Kiu Kiu Escape (prototipo v11 · versión 0.11.2)
 
-**Estado:** lo de la 0.10.0 **no se ha ejecutado en Godot** (donde se programó no hay Godot). Pasó una
-revisión estática y un simulador propio, sin gráficos, de las reglas del juego. Si sale un error, copia el texto
-del panel **Depurador** (o una captura) y pásalo para corregirlo.
+**Estado:** la 0.11.0 ya la corriste en Godot y quedó chila, y el editor de la 0.11.1 ya lo abriste en tu celular.
+Lo de la **0.11.2** (teclado en pantalla y zoom con dos dedos) **no se ha ejecutado** (donde se programó no hay
+Godot, y el teclado y los dedos solo se prueban en un celular de verdad). Pasó una revisión estática y un simulador
+propio, sin gráficos, de las reglas del juego, del editor y de las condiciones. Si sale un error, copia el texto del
+panel **Depurador** (o una captura) y pásalo para corregirlo.
 
-La numeración: la 0.9.1 fue el arreglo de las gallinas; esta es la **0.10.0**; el juego completo será la **1.0**.
+La numeración: la 0.9.1 fue el arreglo de las gallinas, la 0.10.0 el guardado rápido y las opciones, la 0.11.0 los
+mapas propios, las variables y los escondites, la 0.11.1 las condiciones con sintaxis de código y los controles
+táctiles automáticos; esta es la **0.11.2** (el editor en el celular: teclado en pantalla y zoom con dos dedos);
+el juego completo será la **1.0**.
+
+## Lo nuevo de la 0.11.2
+
+Todo lo marcado **[PROV]** es una lectura mía: dime si no era así.
+- **Zoom con dos dedos en el editor de mapas.** Pon dos dedos sobre el mapa: separarlos acerca, juntarlos aleja
+  (los mismos tamaños de Zoom - y Zoom +) y arrastrarlos mueve la vista (antes mover era con el botón central del
+  mouse, que en el celular no existe). Lo que queda entre tus dedos se queda entre tus dedos. Al caer el segundo
+  dedo, lo que el primero estaba pintando se deshace solo (era un pellizco, no un trazo). Con una ventana abierta
+  (guiones, computadoras) no hace nada. Abajo, en la barra, sale el zoom que llevas. **[PROV: el zoom brinca entre los
+  siete tamaños de siempre, no es continuo]**
+- **Teclado en pantalla.** Cuando Android saca el teclado le quita como la mitad de la altura a la ventana y el editor
+  se hacía chiquito. Ahora, mientras escribes en un campo, la interfaz se queda del mismo tamaño y lo que falta de
+  altura se resuelve con rollo; al tocar un campo, el panel se desplaza hasta mostrarlo; y arriba a la derecha sale
+  un botón **Listo** que cierra el teclado (en el cuadro de varios renglones, Enter solo agrega un renglón).
+  Si el teclado solo tapa la ventana en lugar de encogerla, el panel de la derecha trae rollo de más al final.
+  **[PROV: no sé exactamente qué te parecía raro; esto es lo que vi en tu captura. Si era otra cosa, dime]**
+- Cuando la app pierde el foco a media pellizcada, se olvidan los dedos puestos.
+- Lo de antes (Zoom - / Zoom +, Ctrl + rueda, botón central) sigue igual.
+
+## Lo nuevo de la 0.11.1
+
+Todo lo marcado **[PROV]** es una lectura mía: dime si no era así.
+
+### Condiciones con sintaxis de código
+
+Sirve en **La salida también pide** (campo `salida_si` del mapa) y en los diálogos (`? ...` y `> opción ? ...`):
+
+```
+hablar_con_taquera && besar_la_prota
+GALLINAS == 3 && DESOBEDIENCIA == 1
+DESOBEDIENCIA >= 1
+OBEDIENCIA <= 0
+besar_la_prota == True        # comentario
+(taco || burrito) && !salsa
+```
+
+| Símbolo | Significa |
+|---|---|
+| `&&` | Y (las dos) |
+| `\|\|` | O (cualquiera) |
+| `!` | No. Niega todo lo que sigue hasta el siguiente `&&` o `\|\|`: `!GALLINAS == 3` es `!(GALLINAS == 3)` **[PROV: así se lee más fácil que en C, donde `!` solo pega con lo de al lado]** |
+| `( )` | Para agrupar: `(a \|\| b) && c` |
+| `== != < > <= >=` | Comparar (un solo `=` se lee como `==` y sale un aviso amarillo) |
+| `True` / `False` | Verdadero / falso (con la primera en mayúscula; `true` y `false` también valen) |
+| `# ...` | Comentario: se ignora todo desde el `#` (si el `#` va entre comillas, no cuenta) |
+| `"texto"` | Texto, para comparar: `color == "rojo"` (no importan las mayúsculas) |
+
+- En el campo de la salida puedes poner **varios renglones** (o separarlos con coma): **todos** tienen que cumplirse. Para «o», usa `||`.
+- Una variable que nadie ha puesto vale `0`, falso o vacío: `monedas == 0` es verdadero desde el principio **[PROV]**.
+- Las variables tuyas van en minúsculas (`hablar_con_taquera`); las **palabras reservadas** van **siempre en MAYÚSCULAS**. Si escribes
+  `gallinas >= 2` sale el error «se escribe en MAYÚSCULAS: GALLINAS»; si te equivocas de letra (`GALINAS`), te dice cuál quisiste.
+- No puedes usar una palabra reservada como nombre de variable (`> GALLINAS = 3` y `+ gallinas` son error).
+
+**Palabras reservadas** (todas cuentan al momento de preguntar):
+
+| Palabra | Tipo | Qué es |
+|---|---|---|
+| `GALLINAS` | número | Gallinas que van en fila contigo ahora |
+| `GALLINAS_TOTAL` | número | Gallinas que hay en el nivel |
+| `OBEDIENCIA` | número | Órdenes **acatadas** en este nivel |
+| `DESOBEDIENCIA` | número | Órdenes **desacatadas** en este nivel |
+| `OBEDIENCIA_TOTAL` / `DESOBEDIENCIA_TOTAL` | número | Lo mismo, pero de toda la partida |
+| `LLAVES`, `HUEVOS` | número | Lo que traes en la mochila |
+| `VECES` | número | Cuántas veces has platicado con ese personaje (solo dentro de una plática) |
+| `PISO` | número | En qué piso estás (el de abajo es 1) |
+| `INTENTOS` | número | Cuántas veces has reintentado este nivel |
+| `TIEMPO` | número | Segundos jugados en este nivel (pausa y diálogos no cuentan; al reintentar regresa al del punto de control) **[PROV]** |
+| `ESCONDIDO` | verdadero/falso | Estás dentro de un escondite |
+| `PERSEGUIDO` | verdadero/falso | Algún guardia de tu piso te está persiguiendo (una sospecha todavía no cuenta) **[PROV]** |
+
+- `OBEDIENCIA` y `DESOBEDIENCIA` cuentan **desde que empieza el nivel** (los `_TOTAL`, desde que empezó la partida). Solo se mueven
+  si el mapa tiene **Órdenes** activado; si no, valen 0 y el editor te avisa.
+- Los números se comparan con números: `GALLINAS == 3`. `ESCONDIDO` y `PERSEGUIDO` van solos (`!ESCONDIDO`) o con `== True`.
+- El juego se queda con lo que entendió: debajo del campo de la salida el editor dice **Pide:** (en azul) lo que leyó, en palabras;
+  lo que esté mal escrito sale en **rojo**, con el número de renglón, y los avisos en amarillo. **Un renglón mal escrito el juego lo
+  ignora, y el mapa no entra a la historia hasta que lo arregles.**
+
+**Lo de antes sigue sirviendo** (`taco y no salsa`, `llave 2`, `gallinas 3`, `veces 2`, `monedas >= 3`): se lee como siempre, y las
+palabras del juego en minúsculas dan un aviso amarillo («ahora se escribe LLAVES»). No se pueden mezclar las dos formas **en un mismo
+renglón** (sale un error que dice qué cambiar). Una comparación suelta con texto sin comillas (`color == rojo`) también sigue como antes;
+en cuanto el renglón lleva `&&`, `||`, `!`, paréntesis o una palabra en MAYÚSCULAS, es la forma nueva y el texto va entre comillas
+(sin comillas se lee como el nombre de otra variable).
+
+### Controles táctiles automáticos
+
+En **Opciones > Controles táctiles**, **Auto** ahora es dinámico:
+
+| Qué pasa | Qué hace |
+|---|---|
+| Tocas la pantalla | Aparecen el joystick, los botones y el botón de pausa, y los botones de los menús se vuelven tocables |
+| Después aprietas una tecla o mueves el mando | Se esconden |
+| Vuelves a tocar | Regresan |
+
+**Sí** los deja siempre puestos y **No** nunca; ni teclado ni mando los mueven. En Opciones, **Auto** dice entre paréntesis cómo está ahora
+(«Auto (Sí)» o «Auto (No)»). Esto sirve para el móvil y para el navegador en un celular, donde el sistema a veces dice que no hay pantalla táctil.
+
+### Mapa de prueba nuevo
+
+`prueba condiciones` trae tus cinco ejemplos tal cual como **La salida también pide** (la taquera y la prota ponen
+`hablar_con_taquera` y `besar_la_prota`; hay 3 gallinas y las órdenes están encendidas). Pide todo a la vez, así que es difícil a
+propósito: para probar de a poco, bórrale renglones al campo desde el editor. Bórralo cuando no lo ocupes. Los mapas `prueba_ramas`
+y `prueba_variables` siguen con la forma de antes, así que ahí el editor muestra el aviso amarillo de «ahora se escribe VECES / LLAVES».
+
+## Lo nuevo de la 0.11.0
+
+Salió de tu changelog/plan y del GDD nuevo (`GDD_Kiu_Kiu__Escape_3.pdf`). Lo marcado **[PROV]** es una lectura mía:
+dime si no era así.
+
+### Lista de Mapas
+
+| Qué | Cómo quedó |
+|---|---|
+| Orden | Cada mapa tiene **Mover arriba** y **Mover abajo** (flechas). El orden se guarda en `orden.txt`, en la carpeta de los mapas. Los mapas nuevos van al final |
+| Botones con ícono | Reemplazan al texto «Editar». Al pasar el mouse sale qué hace cada uno. **Editar mapa** (lápiz y pluma) abre el editor y **Eliminar mapa** (papelera) pregunta **Sí / No** antes de borrar. Esos dos salen solo donde sale el editor |
+| Mouse | En la lista de Mapas y en el editor el mouse se ve siempre |
+
+### Mapas propios (los de la lista y los que pruebas desde el editor) **[PROV: lo leí como «mapas que no son de la historia»]**
+
+| Qué | Cómo quedó |
+|---|---|
+| Mouse | Se ve siempre, para poder apretar los botones de la pausa. **No** se ve en el menú principal ni en los mapas de la historia, y se esconde si activas **Ocultar mouse** en la pausa (se recuerda) |
+| Pausa | Además de Continuar, Volver al punto de control, Música y Efectos hay **Ocultar mouse: sí/no** y **Salir...** |
+| Salir... | Si vienes del editor: **Volver al editor**, **Menú principal** o **Seguir aquí**. Si vienes de la lista: **Lista de mapas**, **Abrir en el editor**, **Menú principal** o **Seguir aquí** |
+| Volver al punto de control | En un mapa de editor, antes de volver pregunta: **Volver al checkpoint**, **Ir al editor** o **Seguir aquí** |
+
+### Editor
+
+| Qué | Cómo quedó |
+|---|---|
+| Rehacer | **Ctrl+Y**, **Ctrl+Mayús+Z** o el botón **Rehacer**. Cualquier cosa nueva que hagas borra lo que se podía rehacer |
+| Alt + rueda | Cambia de pieza en la paleta (rueda abajo: la siguiente; arriba: la anterior) |
+| Soltar la pieza | Un clic en lo oscuro, fuera del mapa, deselecciona la pieza y limpia el panel de la derecha |
+| Mover y copiar | Con **Elegir / editar**, **arrastra** una pieza: se **mueve** (con sus textos y opciones). Si sueltas con **Ctrl**, se **copia idéntica** (la caseta, con su cuarto adentro; la copia es aparte, no cambia la original) |
+| Varias a la vez | **Shift + arrastrar** dibuja un rectángulo y elige todo lo que haya adentro; **Shift + clic** suma o quita una pieza. Luego arrastras una de ellas para mover todas juntas, o sueltas con Ctrl para copiarlas. Un solo Deshacer regresa todo |
+| Lo que no se copia | El **inicio** y las **escaleras** (llevan un par; se mueven, no se duplican). Lo que caiga encima de otra pieza la reemplaza |
+| Íconos | **Elegir / editar** es un **mouse**; con **Ctrl** pasa a **portapapeles** (copiar) y con **Shift** a **selección**. El borrador (**Piso / Aire**) lleva una **X** |
+| Probar desde aquí | Elige una casilla con Elegir / editar y aprieta **Probar desde aquí** (arriba del panel de la derecha). Pide cuántas **llaves** llevas y cuántas **gallinas** te siguen. Es **temporal**: no cambia el mapa ni tu partida. No deja empezar sobre una pared **[PROV: temporal; así lo propuse]** |
+| Exportar / importar | En **Abrir**: **Exportar** copia el mapa a tu carpeta de **Documentos** (con lo que llevas, aunque no hayas guardado); **Importar** abre un `.json`. Si ya tienes uno con ese nombre, el importado se guarda **como copia** y no pisa nada **[PROV: copia; así lo propuse]** |
+| Campos nuevos del mapa | **La salida también pide** (variables), **Aviso en la salida si falta**, **Lugar** (`estado.ciudad.lugar`) y **Región** |
+| Lo que **no** hay (todavía) | Salto y modo 3D del editor: los dejé anotados para después |
+
+### Diálogos con variables **[PROV: la sintaxis es la de tu GDD]**
+
+Las variables valen en **todo el mapa** (como las marcas) y pueden ser **números, texto o verdadero/falso**.
+
+```
+>taco = true            (también: > taco = true)
+> monedas += 1          (y -=)
+> nombre = Pepe
+? monedas >= 3          (== != < > <= >=)
+? taco y no salsa
+> sí, mira ? llave
+```
+
+(Desde la 0.11.1 las condiciones también se escriben con `&&`, `||` y `!`: ver arriba.)
+
+Los tres diálogos de tu GDD (la taquera, la patada y el llavero) están tal cual en el mapa de prueba
+**`prueba variables`**: la salida **no abre** hasta que tengas `taco`, `hablar_1` y `hablar_3`.
+Ojo: tu PDF perdió las sangrías (los Tab); las reconstruí por lo que decía cada bloque. Revisa que el árbol sea el que querías.
+Detalles en `mapas/LEEME.md`. El panel de prueba del editor de guiones ahora muestra también el valor de cada variable.
+
+### Salida con condiciones, escondites y dificultad
+
+| Qué | Cómo quedó |
+|---|---|
+| La salida pide variables | En el panel del mapa: **La salida también pide**, por ejemplo `taco y hablar_1 y hablar_3`. Si falta algo, la salida no abre y en pantalla sale el **aviso** que escribas (o uno de fábrica). El editor avisa si ningún diálogo pone esa variable |
+| Escondite (letra `E`) **[PROV]** | Pieza nueva en los mapas 2.5D. Con **Acción** te metes; con **Acción o B** sales. Escondido, los guardias **no te ven**. **No** puedes entrar si algún guardia de tu piso ya te persigue o te está viendo. Las gallinas que te siguen se quedan a la vista |
+| Dificultad | **Opciones > Dificultad**: **Ando chill**, **No quiero morir**, **Normal**, **Leyenda**. **[PROV: los nombres de Ando chill y los demás vienen de tu lista; si prefieres «Tamos chill», se cambia en `Game.DIFICULTADES`]** |
+| Ando chill | Sin vidas, **sin límite de tiempo** (salvo que lo actives en Opciones: **Límites de tiempo**) y **sin pantalla de «Perdiste»**: te regresa solo al checkpoint. Las otras tres se portan como hasta ahora |
+| Lugar y región | El editor guarda `lugar` (se avisa si no tiene la forma `estado.ciudad.lugar`) y `region`. Todavía no se usan en el juego |
+
+**Lo que NO entró en la 0.11** (faltan datos tuyos): ritmo y tipos de computadora (P1), desobediencia de la parvada (P3), canciones (P9),
+las **vidas por dificultad** y el lugar de cada nivel (C6 parte 2), las placas de la parvada (J4), «esperen aquí» (J1/J5), y las ideas por
+decidir (P2, P4 a P8, E4, E5).
 
 ## Lo nuevo de la 0.10.0
 
@@ -451,6 +630,17 @@ Esa opción no aparece en el juego exportado.
   de tu `caseta_0.png`), las escaleras, su sonido (`escalera.wav`) y las medidas de fábrica de las casetas.
 - En el Cap. 6, `GUARDIAS_CAP6` (en `textos.gd`) tiene a Eduardo con tus dos líneas y 2 empleados sin texto.
 
+- **Nuevo en 0.11 (todo propuesta mía, revísalo):** la lectura de «mapas abiertos desde un editor» como mapas propios; las opciones de salida de la pausa;
+  `>nombre = valor` como sintaxis de variables (y que `> palabra = algo` se lea como asignación); la salida con `salida_si`; los escondites
+  (cómo se entra y se sale y cuándo no se puede); el nombre **Ando chill** y que se elija en Opciones; que *Probar desde aquí* sea temporal;
+  que importar con nombre repetido haga copia; y el mapa de prueba `prueba variables` (los tres diálogos son los de tu GDD, el resto es relleno mío).
+- **Nuevo en 0.11.2 (todo propuesta mía, revísalo):** que el zoom de dos dedos use los mismos siete tamaños; que arrastrar con dos dedos mueva la vista;
+  que el segundo dedo cancele lo que pintaba el primero; que el teclado en pantalla no encoja la interfaz; y el botón **Listo**.
+- **Nuevo en 0.11.1 (todo propuesta mía, revísalo):** que `!` niegue toda la comparación que sigue; que una variable sin poner valga 0/falso/vacío;
+  que un renglón mal escrito se ignore (y el mapa no entre a la historia); que el `=` suelto se acepte con aviso; que lo de antes (`llave 2`...) siga
+  sirviendo con aviso en vez de error; que `PERSEGUIDO` solo cuente a quien ya te persigue; que `TIEMPO` no cuente pausas ni diálogos y regrese al del
+  punto de control; que `OBEDIENCIA` y `DESOBEDIENCIA` valgan 0 si el mapa no tiene Órdenes; que varios renglones en la salida se junten con «y»;
+  y el mapa de prueba `prueba condiciones`.
 - **Nuevo en 0.10:** el guardado rápido (lectura mía de tu idea), los números del cacareo, las velocidades del texto
   (20, 36, 60 y "instantánea") y los tamaños de ventana son propuestas mías. Los nombres de los botones del control están en `game.gd`.
 

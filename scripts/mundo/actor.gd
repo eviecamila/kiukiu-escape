@@ -34,6 +34,7 @@ func preparar(base, escala = 1.0):
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = false
+	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	escala_base = escala
 	reloj_anim = randf()
 	add_child(sprite)

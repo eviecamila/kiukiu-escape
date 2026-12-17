@@ -228,8 +228,10 @@ func _caer(gallina):
 
 func _atrapado():
 	Sonido.efecto("perder")
-	if Game.carrera["vidas"] > 0:
-		Game.carrera["vidas"] -= 1
+	if Game.es_chill() or Game.carrera["vidas"] > 0:
+		# «Ando chill»: los intentos no se gastan.
+		if not Game.es_chill():
+			Game.carrera["vidas"] -= 1
 		jugador.colocar(INICIO)
 		huella = []
 		gracia = 2.5
@@ -239,7 +241,10 @@ func _atrapado():
 		for gallina in gallinas:
 			if gallina.datos["estado"] == "libre":
 				gallina.colocar(INICIO)
-		hud.aviso("¡Te atraparon! Intentos restantes: %d" % Game.carrera["vidas"])
+		if Game.es_chill():
+			hud.aviso("¡Te atraparon! Sin estrés: otra vez.")
+		else:
+			hud.aviso("¡Te atraparon! Intentos restantes: %d" % Game.carrera["vidas"])
 	else:
 		terminado = true
 		hud.quitar_orden()

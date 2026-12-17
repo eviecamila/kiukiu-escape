@@ -22,6 +22,16 @@ var solidos = []
 var jugador = null
 var camara: Camera3D
 var camara_offset = Vector3(0, 8.5, 7.5)
+var camara_yaw: float = 0.0
+var camara_yaw_meta: float = 0.0
+var yaw_entrada: float = 0.0
+var camara_area_activa: Dictionary = {}
+var camara_fov_meta: float = 45.0
+var camara_movida_vel: float = 0.12
+var jugador_y: float = 0.0
+var jugador_vy: float = 0.0
+const GRAVEDAD_25D = 22.0
+const FUERZA_SALTO = 7.8
 var hud
 var velocidad = 4.5
 var bloqueado = false
@@ -74,7 +84,7 @@ func actualizar(_delta):
 
 
 func al_actuar():
-	pass
+	saltar_jugador()
 
 
 ## El botón 3 (Q, X en control): cada nivel decide si lo usa.
@@ -106,6 +116,7 @@ func _process(delta):
 			al_extra()
 		if not terminado and not (bloqueado or hud.ocupado()):
 			actualizar(delta)
+	_actualizar_salto(delta)
 	_seguir(false)
 	_contadores()
 
@@ -117,32 +128,105 @@ func _contadores():
 func _mover_jugador(delta):
 	if jugador == null:
 		return
-	var v = Input.get_vector("kk_izq", "kk_der", "kk_arriba", "kk_abajo") + Game.vector_tactil
-	v = v.limit_length(1.0)
-	if v.length() > 0.15:
-		mover(jugador, v * velocidad * delta)
+	if Input.is_action_just_pressed("kk_cam_der"):
+		camara_yaw_meta += 90.0
+	elif Input.is_action_just_pressed("kk_cam_izq"):
+		camara_yaw_meta -= 90.0
+	var v_crudo = Input.get_vector("kk_izq", "kk_der", "kk_arriba", "kk_abajo") + Game.vector_tactil
+	v_crudo = v_crudo.limit_length(1.0)
+	if v_crudo.length() > 0.15:
+		var dir3 = Vector3(v_crudo.x, 0.0, v_crudo.y).rotated(Vector3.UP, deg_to_rad(yaw_entrada))
+		var v = Vector2(dir3.x, dir3.z)
+		var vel = velocidad * (1.65 if Input.is_action_pressed("kk_dash") else 1.0)
+		mover(jugador, v * vel * delta)
 		jugador.mirar(v.x)
 		jugador.andando = true
 	else:
+		# Solo al dejar de moverse se actualiza la orientación de los controles.
+		yaw_entrada = camara_yaw_meta
 		jugador.andando = false
+
+
+func _limites_camara() -> Rect2:
+	return Rect2(0.0, 0.0, float(ancho), float(largo))
+
+
+func _ajustar_centro_a_bordes(centro: Vector3) -> Vector3:
+	var lim = _limites_camara()
+	if lim.size.x <= 0.0 or lim.size.y <= 0.0:
+		return centro
+	var vp_size = get_viewport().get_visible_rect().size
+	var aspect = vp_size.x / maxf(1.0, vp_size.y)
+	var fov_rad = deg_to_rad(camara_fov_meta)
+	var half_v = fov_rad * 0.5
+	var pitch_rad = deg_to_rad(48.0)
+	var ang_top = maxf(0.15, pitch_rad - half_v)
+	var ang_bot = minf(PI * 0.49, pitch_rad + half_v)
+	var h_cam = camara_offset.y
+	# Distancia en Z al borde superior (considerando altura de pared ~1.0) e inferior.
+	var dist_top_pared = maxf(0.0, (h_cam - 1.0) / tan(ang_top) - camara_offset.z)
+	var dist_bot_piso = maxf(0.0, camara_offset.z - h_cam / tan(ang_bot))
+	# Medio ancho visible en el plano del piso usando la profundidad media hacia el fondo.
+	var prof_centro = h_cam * sin(pitch_rad) + camara_offset.z * cos(pitch_rad)
+	var medio_x = prof_centro * tan(half_v) * aspect
+	var c = centro
+	var min_x = lim.position.x + medio_x
+	var max_x = lim.end.x - medio_x
+	if min_x > max_x:
+		c.x = lim.position.x + lim.size.x * 0.5
+	else:
+		c.x = clampf(c.x, min_x, max_x)
+	var min_z = lim.position.y + dist_top_pared
+	var max_z = lim.end.y - dist_bot_piso
+	if min_z > max_z:
+		c.z = lim.position.y + lim.size.y * 0.5
+	else:
+		c.z = clampf(c.z, min_z, max_z)
+	return c
 
 
 func _seguir(inmediato):
 	if jugador == null:
 		return
-	var centro = jugador.position
-	if foco != null and is_instance_valid(foco):
-		centro = foco.position
-	var meta = centro + camara_offset
-	meta.y = camara_offset.y
+	var es_camara_fija = not camara_area_activa.is_empty()
+	camara_yaw = camara_yaw_meta if inmediato else lerpf(camara_yaw, camara_yaw_meta, 0.14)
+	var paso = posmod(roundi(camara_yaw_meta / 90.0), 4)
+	var meta = Vector3.ZERO
+	if es_camara_fija:
+		# En cámaras custom cada giro de 90° se ancla en el centro del borde correspondiente.
+		var rx = float(camara_area_activa["x"])
+		var ry = float(camara_area_activa["y"])
+		var rb = float(camara_area_activa["base"])
+		var ra = float(camara_area_activa["altura"])
+		var cx = rx + rb * 0.5
+		var cz = ry + ra * 0.5
+		if paso == 0:
+			meta = Vector3(cx, camara_offset.y, ry + ra)
+		elif paso == 1:
+			meta = Vector3(rx + rb, camara_offset.y, cz)
+		elif paso == 2:
+			meta = Vector3(cx, camara_offset.y, ry)
+		else:
+			meta = Vector3(rx, camara_offset.y, cz)
+	else:
+		var centro = jugador.position
+		if foco != null and is_instance_valid(foco):
+			centro = foco.position
+		if paso == 0:
+			centro = _ajustar_centro_a_bordes(centro)
+		var offset_rotado = camara_offset.rotated(Vector3.UP, deg_to_rad(camara_yaw))
+		meta = centro + offset_rotado
+		meta.y = camara_offset.y
 	# La caja de diálogo tapa lo de abajo: la vista se recorre un poco.
 	if hud.dialogo.abierto:
-		meta.z += 1.3
+		meta += Vector3(0, 0, 1.3).rotated(Vector3.UP, deg_to_rad(camara_yaw))
 	if inmediato:
 		camara.position = meta
+		camara.fov = camara_fov_meta
 	else:
-		camara.position = camara.position.lerp(meta, 0.12)
-	camara.rotation_degrees = Vector3(-48, 0, 0)
+		camara.position = camara.position.lerp(meta, camara_movida_vel)
+		camara.fov = lerpf(camara.fov, camara_fov_meta, 0.12)
+	camara.rotation_degrees = Vector3(-48, camara_yaw, 0)
 
 
 # ------------------------------------------------------------ construcción
@@ -171,7 +255,7 @@ func piso(textura, x, z, w, d, altura = 0.0):
 	return malla
 
 
-func caja(textura, x, z, w, d, alto = 1.0, solido = true, tinte = Color.WHITE):
+func caja(textura, x, z, w, d, alto = 1.0, solido = true, tinte = Color.WHITE, y_base = 0.0):
 	var malla = MeshInstance3D.new()
 	var cubo = BoxMesh.new()
 	cubo.size = Vector3(w, alto, d)
@@ -180,9 +264,9 @@ func caja(textura, x, z, w, d, alto = 1.0, solido = true, tinte = Color.WHITE):
 	mat.albedo_color = tinte
 	if textura == "jaula":
 		# Un tramo completo de jaula a lo alto, sin importar la altura de la caja.
-		mat.uv1_scale = Vector3(1.0, 1.0 / alto, 1.0)
+		mat.uv1_scale = Vector3(1.0, 1.0 / maxf(0.1, alto), 1.0)
 	malla.material_override = mat
-	malla.position = Vector3(x + w / 2.0, alto / 2.0, z + d / 2.0)
+	malla.position = Vector3(x + w / 2.0, y_base + alto / 2.0, z + d / 2.0)
 	add_child(malla)
 	if solido:
 		solidos.append(Rect2(x, z, w, d))
@@ -430,7 +514,8 @@ func platicar(guion: Dictionary, voz = "", quien_id = "") -> bool:
 		var clave = Game.lugar_actual() + "/" + quien_id
 		veces = Game.visitas.get(clave, 0) + 1
 		Game.visitas[clave] = veces
-	var hilo = Guion.empezar(guion, Game.marcas, _contar.bind(veces))
+	var vars_hilo = Game.variables_actuales()
+	var hilo = Guion.empezar(guion, vars_hilo, _contar.bind(veces))
 	var cortada = false
 	while true:
 		var cosa = Guion.avanzar(hilo)
@@ -439,9 +524,12 @@ func platicar(guion: Dictionary, voz = "", quien_id = "") -> bool:
 			break
 		if cosa["tipo"] == "di":
 			await hud.dialogo.decir(cosa["quien"], cosa["texto"], voz)
+		elif cosa["tipo"] == "cutscene":
+			await reproducir_cutscene_por_nombre(cosa["nombre"])
 		else:
 			var cual = await hud.dialogo.preguntar(cosa["quien"], cosa["texto"], cosa["opciones"], voz)
 			Guion.elegir(hilo, cual)
+	Game.sincronizar_variables(vars_hilo)
 	bloqueado = false
 	return cortada
 
@@ -540,9 +628,278 @@ func loss(motivo):
 
 
 func _reintentar():
+	Game.intentos_nivel += 1
 	Game.ir_a.emit(Game.pantalla)
 
 
 func ganar():
 	terminado = true
 	Game.siguiente()
+
+
+func saltar_jugador():
+	if jugador == null or jugador_y > 0.01:
+		return
+	jugador_vy = FUERZA_SALTO
+
+
+func _actualizar_salto(delta: float):
+	if jugador == null:
+		return
+	if jugador_y > 0.0 or jugador_vy > 0.0:
+		jugador_vy -= GRAVEDAD_25D * delta
+		jugador_y += jugador_vy * delta
+		if jugador_y <= 0.0:
+			jugador_y = 0.0
+			jugador_vy = 0.0
+		jugador.position.y = jugador_y
+		if jugador.sombra != null:
+			jugador.sombra.position.y = 0.01 - jugador_y
+
+
+func _buscar_cutscene(nombre: String) -> Dictionary:
+	var meta = nombre.strip_edges().to_lower()
+	if meta == "":
+		return {}
+	var fuentes = [Game.mapa_datos]
+	if not Game.pila.is_empty():
+		fuentes.append(Game.pila[0].get("mapa", {}))
+	for f in fuentes:
+		if not (f is Dictionary):
+			continue
+		for cs in f.get("cutscenes", []):
+			if cs is Dictionary and str(cs.get("name", "")).strip_edges().to_lower() == meta:
+				return cs
+	return {}
+
+
+func _cargar_imagen_cutscene(ruta: String) -> Texture2D:
+	var r = ruta.strip_edges()
+	if r == "":
+		return null
+	if ResourceLoader.exists(r):
+		return load(r)
+	if FileAccess.file_exists(r):
+		var img = Image.load_from_file(r)
+		if img != null:
+			return ImageTexture.create_from_image(img)
+	var abs_r = ProjectSettings.globalize_path(r)
+	if FileAccess.file_exists(abs_r):
+		var img2 = Image.load_from_file(abs_r)
+		if img2 != null:
+			return ImageTexture.create_from_image(img2)
+	return null
+
+
+func reproducir_cutscene_por_nombre(nombre: String):
+	var cs = _buscar_cutscene(nombre)
+	if cs.is_empty():
+		hud.aviso("Cutscene no encontrada: %s" % nombre)
+		return
+	var frames = cs.get("frames", [])
+	if frames.is_empty():
+		return
+	var BarridoCls = preload("res://scripts/ui/barrido.gd")
+	var capa = Control.new()
+	capa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.raiz.add_child(capa)
+	var bg = ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	capa.add_child(bg)
+	var img_rect = TextureRect.new()
+	img_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	img_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	capa.add_child(img_rect)
+	UI.anclar(img_rect, [0.0, 0.0, 1.0, 1.0], [8, 8, -8, -118])
+	var panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UI.estilo(Color(0.07, 0.05, 0.13, 1.0), UI.ACENTO))
+	capa.add_child(panel)
+	UI.anclar(panel, [0.04, 1.0, 0.96, 1.0], [0, -112, 0, -6])
+	var lbl = UI.parrafo("", 13)
+	lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(lbl)
+	var barrido = BarridoCls.new()
+	capa.add_child(barrido)
+
+	for f in frames:
+		img_rect.texture = _cargar_imagen_cutscene(str(f.get("image", "")))
+		var puede_saltar = bool(f.get("can_skip", true))
+		var auto_t = maxf(0.0, float(f.get("autoskip_time", 0.0)))
+		var timer = auto_t
+		barrido.empezar(lbl, str(f.get("text", "")), "")
+		while true:
+			await get_tree().process_frame
+			var dt = get_process_delta_time()
+			if Input.is_action_just_pressed("kk_b") and barrido.corriendo and puede_saltar:
+				barrido.terminar()
+			if Input.is_action_just_pressed("kk_accion"):
+				if not barrido.corriendo or puede_saltar:
+					break
+			if auto_t > 0.0 and not barrido.corriendo:
+				timer -= dt
+				if timer <= 0.0:
+					break
+	barrido.parar()
+	capa.queue_free()
+
+
+## Ejecuta un bloque de código simple línea por línea:
+##   main                       -> ejecuta el diálogo (ejecutar_main)
+##   play_cutscene("nombre")    -> reproduce esa cutscene
+##   VAR += N / -= N / = valor  -> modifica variables o recursos (GALLINAS, LLAVES, HUEVOS)
+func ejecutar_codigo(codigo_txt: String, ejecutar_main: Callable) -> bool:
+	var cortada = false
+	var lineas = codigo_txt.split("\n")
+	for cruda in lineas:
+		var linea = cruda
+		var idx_com = linea.find("###")
+		if idx_com >= 0:
+			linea = linea.left(idx_com)
+		linea = linea.strip_edges()
+		if linea == "" or linea.begins_with("#"):
+			continue
+		var low = linea.to_lower()
+		if low == "main":
+			if ejecutar_main.is_valid():
+				cortada = bool(await ejecutar_main.call())
+		elif low.begins_with("play_cutscene(") and linea.ends_with(")"):
+			var arg = _limpiar_arg_codigo(linea.substr(14, linea.length() - 15))
+			await reproducir_cutscene_por_nombre(arg)
+		elif low == "fade_out" or (low.begins_with("fade_out(") and linea.ends_with(")")):
+			var seg_out = 0.5
+			if low.begins_with("fade_out("):
+				var a_out = _limpiar_arg_codigo(linea.substr(9, linea.length() - 10))
+				if a_out.is_valid_float():
+					seg_out = float(a_out)
+			await hud.fade_out(seg_out)
+		elif low == "fade_in" or (low.begins_with("fade_in(") and linea.ends_with(")")):
+			var seg_in = 0.5
+			if low.begins_with("fade_in("):
+				var a_in = _limpiar_arg_codigo(linea.substr(8, linea.length() - 9))
+				if a_in.is_valid_float():
+					seg_in = float(a_in)
+			await hud.fade_in(seg_in)
+		elif low == "focus_player" or low == "focus_player()":
+			focus_player()
+		elif low.begins_with("change_camera(") and linea.ends_with(")"):
+			var cam_id = _limpiar_arg_codigo(linea.substr(14, linea.length() - 15))
+			await cambiar_camara_por_id(cam_id)
+		elif low.begins_with("teleport_player(") and linea.ends_with(")"):
+			var lugar_dest = _limpiar_arg_codigo(linea.substr(16, linea.length() - 17))
+			teleport_player_a_lugar(lugar_dest)
+			return cortada
+		else:
+			_ejecutar_asignacion_codigo(linea)
+	return cortada
+
+
+func _ejecutar_asignacion_codigo(linea: String):
+	var op = ""
+	var pos = -1
+	for candidato in ["+=", "-=", "="]:
+		pos = linea.find(candidato)
+		if pos > 0:
+			op = candidato
+			break
+	if op == "":
+		return
+	var nombre = linea.left(pos).strip_edges()
+	var val_txt = linea.substr(pos + op.length()).strip_edges()
+	if nombre == "":
+		return
+	var val_num = val_txt.to_int() if val_txt.is_valid_int() else (val_txt.to_float() if val_txt.is_valid_float() else 0)
+	var nombre_up = nombre.to_upper()
+	if nombre_up in ["GALLINA", "GALLINAS", "LLAVE", "LLAVES", "HUEVO", "HUEVOS"] and op in ["+=", "-="]:
+		var delta_n = int(val_num) if op == "+=" else -int(val_num)
+		_al_modificar_recurso(nombre_up, delta_n)
+		return
+	var vars = Game.variables_actuales()
+	if op == "+=":
+		vars[nombre] = (vars.get(nombre, 0) if (vars.get(nombre, 0) is int or vars.get(nombre, 0) is float) else 0) + val_num
+	elif op == "-=":
+		vars[nombre] = (vars.get(nombre, 0) if (vars.get(nombre, 0) is int or vars.get(nombre, 0) is float) else 0) - val_num
+	else:
+		if val_txt.to_lower() == "true":
+			vars[nombre] = true
+		elif val_txt.to_lower() == "false":
+			vars[nombre] = false
+		elif val_txt.is_valid_int():
+			vars[nombre] = val_txt.to_int()
+		elif val_txt.is_valid_float():
+			vars[nombre] = val_txt.to_float()
+		elif (val_txt.begins_with("\"") and val_txt.ends_with("\"")) or (val_txt.begins_with("'") and val_txt.ends_with("'")):
+			vars[nombre] = val_txt.substr(1, val_txt.length() - 2)
+		else:
+			vars[nombre] = val_txt
+	Game.sincronizar_variables(vars)
+
+
+func _al_modificar_recurso(_nombre_up: String, _delta: int):
+	pass
+
+
+func _limpiar_arg_codigo(bruto: String) -> String:
+	var arg = bruto.strip_edges()
+	if (arg.begins_with("\"") and arg.ends_with("\"")) or (arg.begins_with("'") and arg.ends_with("'")):
+		arg = arg.substr(1, arg.length() - 2)
+	return arg.strip_edges()
+
+
+func focus_player():
+	camara_area_activa = {}
+	foco = null
+	camara_fov_meta = 45.0
+	camara_movida_vel = 0.12
+
+
+func cambiar_camara_por_id(cam_id: String):
+	if cam_id.strip_edges() == "" or cam_id.to_lower() == "player":
+		focus_player()
+		return
+	var encontrada = {}
+	for c in Game.mapa_datos.get("camaras", []):
+		if c is Dictionary and str(c.get("id", "")).strip_edges().to_lower() == cam_id.to_lower():
+			encontrada = c
+			break
+	if encontrada.is_empty():
+		hud.aviso("Cámara no encontrada: %s" % cam_id)
+		return
+	var mov = str(encontrada.get("movida", "move")).to_lower()
+	if mov == "fade":
+		await hud.fade_out(0.28)
+		camara_area_activa = encontrada
+		camara_fov_meta = 45.0
+		_seguir(true)
+		await hud.fade_in(0.28)
+	elif mov == "swipe":
+		camara_movida_vel = 0.32
+		camara_fov_meta = 45.0
+		camara_area_activa = encontrada
+	elif mov == "zoom_in":
+		camara_movida_vel = 0.14
+		camara_fov_meta = 32.0
+		camara_area_activa = encontrada
+	elif mov == "zoom_out":
+		camara_movida_vel = 0.14
+		camara_fov_meta = 58.0
+		camara_area_activa = encontrada
+	else:
+		camara_movida_vel = 0.12
+		camara_fov_meta = 45.0
+		camara_area_activa = encontrada
+
+
+func teleport_player_a_lugar(lugar_dest: String):
+	var meta = lugar_dest.strip_edges().to_lower()
+	if meta == "":
+		return
+	var FormatoCls = preload("res://scripts/mapas/formato.gd")
+	for entrada in FormatoCls.listar():
+		var l = str(entrada["mapa"].get("lugar", "")).strip_edges().to_lower()
+		if l == meta:
+			terminado = true
+			Game.abrir_mapa(entrada["mapa"], "suelto", entrada["ruta"])
+			return
+	hud.aviso("Nivel no encontrado para lugar: %s" % lugar_dest)

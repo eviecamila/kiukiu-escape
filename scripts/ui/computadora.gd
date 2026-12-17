@@ -37,7 +37,7 @@ var cuenta_lbl: Label
 
 
 func _ready():
-	limites = Compu.limites(opciones)
+	limites = Compu.limites_de_juego(opciones, Game.es_chill(), Game.chill_con_tiempo)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var velo = ColorRect.new()
 	velo.color = Color(0.0, 0.04, 0.02, 0.9)

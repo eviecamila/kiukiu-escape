@@ -7,6 +7,7 @@ const LADO = 30.0
 const HUECO = 3.0
 
 var activo = false
+var seleccionada: int = 0
 ## [{"id", "dibujo", "cantidad"}]
 var cosas = []
 var texturas = {}
@@ -78,7 +79,8 @@ func _draw():
 	for i in CASILLAS:
 		var caja = Rect2(i * (LADO + HUECO), 0.0, LADO, LADO)
 		draw_rect(caja, Color(0.07, 0.05, 0.13, 0.75))
-		draw_rect(caja.grow(-1.0), Color("6a58a8") if i < cosas.size() else Color(0.42, 0.35, 0.66, 0.45), false, 2.0)
+		var borde_c = Color("ffd23f") if i == seleccionada else (Color("6a58a8") if i < cosas.size() else Color(0.42, 0.35, 0.66, 0.45))
+		draw_rect(caja.grow(-1.0), borde_c, false, 2.5 if i == seleccionada else 2.0)
 		if i >= cosas.size():
 			continue
 		var textura = _textura(cosas[i]["dibujo"])

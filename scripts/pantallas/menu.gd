@@ -13,6 +13,7 @@ const REGRESA = {"skins": "principal", "extras": "principal", "creditos": "extra
 var col: VBoxContainer
 var guia
 var actual = ""
+var aviso_controles = ""
 ## La acción cuya tecla o botón se está esperando ("" si no se espera ninguno).
 var capturando = ""
 ## Un momento sin que la B regrese (para no salirse justo al elegir un botón).
@@ -28,27 +29,35 @@ func _ready():
 	guia = Guia.new()
 	guia.alignment = BoxContainer.ALIGNMENT_END
 	raiz.add_child(guia)
-	UI.anclar(guia, [0.0, 1.0, 1.0, 1.0], [300, -24, -8, -4])
+	UI.anclar_porcentaje(guia, 0.48, 0.91, 0.985, 0.99)
 	_mostrar("principal")
 
 
-## Fondo ilustrado y menú pegado a la izquierda para no tapar a la gallina.
+## Fondo ilustrado y menú pegado a la izquierda en proporciones porcentuales.
 func _armar_fondo(raiz: Control):
 	var fondo = UI.imagen("res://assets/ui/fondo_menu.png", Vector2.ZERO)
 	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	fondo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	raiz.add_child(fondo)
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var lado = CenterContainer.new()
+	var lado = Control.new()
 	raiz.add_child(lado)
-	UI.anclar(lado, [0.0, 0.0, 0.0, 1.0], [6, 0, 286, 0])
+	var ancho_panel = 0.56 if Game.es_movil() else 0.45
+	UI.anclar_porcentaje(lado, 0.015, 0.03, ancho_panel, 0.97)
 	var panel = PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UI.estilo(Color(0.1, 0.08, 0.19, 0.9)))
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lado.add_child(panel)
+	var rollo = ScrollContainer.new()
+	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rollo.follow_focus = true
+	rollo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rollo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.add_child(rollo)
 	col = VBoxContainer.new()
-	col.custom_minimum_size = Vector2(256, 0)
-	col.add_theme_constant_override("separation", 4)
-	panel.add_child(col)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 5)
+	rollo.add_child(col)
 
 
 func _ir(seccion):
@@ -219,6 +228,9 @@ func _opciones():
 	var b = _boton("Música: %d%%" % roundi(Game.volumen_musica * 100.0), _musica)
 	_boton("Efectos: %d%%" % roundi(Game.volumen_sfx * 100.0), _efectos)
 	_boton("Texto: %s" % Game.nombre_velocidad_texto(), _texto)
+	_boton("Dificultad: %s" % Game.nombre_dificultad(), _dificultad)
+	if Game.es_chill():
+		_boton("Límites de tiempo: %s" % ("Sí" if Game.chill_con_tiempo else "No"), _chill_tiempo)
 	# Ventana y pantalla completa solo existen en compu (no en el celular ni en la web).
 	if Game.puede_ventana():
 		_boton("Pantalla completa: %s (F11)" % ("Sí" if Game.pantalla_completa else "No"), _completa)
@@ -234,9 +246,17 @@ func _opciones():
 func _controles():
 	_titulo("Controles")
 	var b = _boton("Controles táctiles: %s" % Game.texto_tactil(), _tactil)
+	_boton("Personalizar controles táctiles", _personalizar_tactiles)
 	_boton("Teclado", _ir.bind("teclado"))
 	_boton("Mando", _ir.bind("mando"))
 	_boton("Volver", _ir.bind("opciones"))
+	if aviso_controles != "":
+		var av = UI.parrafo(aviso_controles, 11, UI.ACENTO)
+		av.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(av)
+	elif Game.es_movil() and not Game.tiene_input_fisico():
+		_nota("En móvil, desactivar controles táctiles está protegido salvo si conectas un mando o teclado/mouse físico.")
+	_nota("Auto: los controles táctiles salen al tocar la pantalla y se esconden si usas teclado o mando.")
 	_nota("En una compu, con los táctiles prendidos el mouse hace de dedo.")
 	_nota(Game.ayuda_controles())
 	b.grab_focus.call_deferred()
@@ -246,6 +266,7 @@ func _controles():
 func _cuadricula(acciones: Array, textos: Array) -> GridContainer:
 	var tabla = GridContainer.new()
 	tabla.columns = 2
+	tabla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabla.add_theme_constant_override("h_separation", 6)
 	tabla.add_theme_constant_override("v_separation", 4)
 	col.add_child(tabla)
@@ -253,7 +274,7 @@ func _cuadricula(acciones: Array, textos: Array) -> GridContainer:
 		var b = UI.boton("%s\n%s" % [Game.CONTROLES[acciones[i]][0], textos[i]],
 			_capturar.bind(acciones[i]), 11)
 		b.pressed.connect(Sonido.efecto.bind("boton"))
-		b.custom_minimum_size = Vector2(124, 0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabla.add_child(b)
 	return tabla
 
@@ -342,6 +363,7 @@ func _pruebas():
 	_nota("Saltar directo a una parte. No toca tu partida guardada.")
 	var tabla = GridContainer.new()
 	tabla.columns = 2
+	tabla.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(tabla)
 	var primero = null
 	for par in [["Arranque", "arranque"], ["Formulario", "formulario"], ["Smartwatch", "reloj"],
@@ -349,7 +371,7 @@ func _pruebas():
 			["Computadoras", "laboratorio"]]:
 		var b = UI.boton(par[0], Game.probar.bind(par[1]), 13)
 		b.pressed.connect(Sonido.efecto.bind("boton"))
-		b.custom_minimum_size = Vector2(124, 0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabla.add_child(b)
 		if primero == null:
 			primero = b
@@ -381,6 +403,17 @@ func _texto():
 	_ir("opciones")
 
 
+func _dificultad():
+	Game.siguiente_dificultad()
+	_ir("opciones")
+
+
+func _chill_tiempo():
+	Game.chill_con_tiempo = not Game.chill_con_tiempo
+	Game.guardar_ajustes()
+	_ir("opciones")
+
+
 func _completa():
 	Game.alternar_pantalla_completa()
 	_ir("opciones")
@@ -392,8 +425,12 @@ func _ventana():
 
 
 func _tactil():
-	Game.siguiente_tactil()
+	aviso_controles = Game.siguiente_tactil()
 	_ir("controles")
+
+
+func _personalizar_tactiles():
+	Game.ir_a.emit("editor_controles")
 
 
 func _salir():

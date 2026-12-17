@@ -28,6 +28,8 @@ var voces_cargadas = {}
 var apagando: Tween = null
 var pista_actual = ""
 var ganancia = 0.0
+var pausada = false
+var posicion_pausa = 0.0
 
 
 func _ready():
@@ -45,13 +47,16 @@ func tocar(nombre):
 	if apagando != null:
 		apagando.kill()
 		apagando = null
-	if nombre == pista_actual and musica.playing:
+	if nombre == pista_actual and musica.playing and not pausada and not musica.stream_paused:
 		aplicar_volumen()
 		return
 	var ruta = _ruta_pista(nombre)
 	if not ResourceLoader.exists(ruta):
 		return
 	pista_actual = nombre
+	pausada = false
+	posicion_pausa = 0.0
+	musica.stream_paused = false
 	ganancia = GANANCIA_PISTA.get(ruta.trim_prefix("res://assets/music/"), 0.0)
 	var flujo = load(ruta)
 	if flujo is AudioStreamOggVorbis or flujo is AudioStreamMP3:
@@ -64,6 +69,68 @@ func tocar(nombre):
 ## Quita la música. La siguiente pantalla pone la suya.
 func callar():
 	musica.stop()
+	musica.stream_paused = false
+	pausada = false
+	posicion_pausa = 0.0
+
+
+## Vista previa en el editor: reproduce o reanuda si estaba en pausa.
+func reproducir_vista_previa(nombre: String):
+	if nombre == "":
+		detener_musica()
+		return
+	if nombre == pista_actual and pausada and musica.stream != null:
+		reanudar_musica()
+		return
+	tocar(nombre)
+
+
+func pausar_musica():
+	if musica.playing and not musica.stream_paused:
+		posicion_pausa = musica.get_playback_position()
+		musica.stream_paused = true
+		pausada = true
+
+
+func reanudar_musica():
+	if musica.stream == null:
+		return
+	if pausada or musica.stream_paused:
+		musica.stream_paused = false
+		if not musica.playing:
+			musica.play(posicion_pausa)
+		pausada = false
+	elif not musica.playing:
+		musica.play(posicion_pausa)
+
+
+func detener_musica():
+	musica.stop()
+	musica.stream_paused = false
+	pausada = false
+	posicion_pausa = 0.0
+
+
+func posicion_musica() -> float:
+	if pausada or musica.stream_paused:
+		return posicion_pausa
+	if musica.playing:
+		return musica.get_playback_position()
+	return 0.0
+
+
+func duracion_musica() -> float:
+	if musica.stream != null:
+		return musica.stream.get_length()
+	return 0.0
+
+
+func esta_reproduciendo() -> bool:
+	return musica.playing and not pausada and not musica.stream_paused
+
+
+func esta_pausada() -> bool:
+	return pausada
 
 
 ## Baja la música poco a poco y la apaga.

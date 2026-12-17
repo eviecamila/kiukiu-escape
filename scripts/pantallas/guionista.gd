@@ -41,8 +41,10 @@ Otra pregunta ahí adentro lleva otro Tab.
 > opción ? marca
       opción que solo sale si pasó
 
-También se puede revisar: llave, llave 2, huevo, gallinas 3, veces 2 (de la segunda plática en adelante). Se juntan con «y» y se niegan con «no»:
-? llave y no pagado
+También se puede revisar lo que sabe el juego, con sus palabras en MAYÚSCULAS: LLAVES, HUEVOS, GALLINAS, OBEDIENCIA, DESOBEDIENCIA, PISO y VECES (de la segunda plática en adelante). Se comparan con == != < > <= >=, se juntan con && (y) y || (o), se niegan con ! y se agrupan con paréntesis:
+? LLAVES >= 1 && !pagado
+? GALLINAS == 3 || taco
+La forma de antes (? llave y no pagado) todavía funciona.
 
 # nota para ti (no sale en el juego)
 Un renglón que empieza con \\ se dice tal cual."""
@@ -155,7 +157,8 @@ func _armar_lado(padre):
 	traes.columns = 4
 	prueba.add_child(traes)
 	for par in [["llave", "Llaves", 0], ["huevo", "Huevos", 0], ["gallinas", "Gallinas", 0],
-			["veces", "Vez", 1]]:
+			["veces", "Vez", 1], ["obediencia", "Acatadas", 0], ["desobediencia", "Desacatadas", 0],
+			["piso", "Piso", 1], ["gallinas_total", "Gallinas en total", 0]]:
 		traes.add_child(UI.etiqueta(par[1], LETRA - 2))
 		var numero = SpinBox.new()
 		numero.min_value = par[2]
@@ -373,7 +376,9 @@ func _platicar(resaltar):
 
 
 func _contar(que: String) -> int:
-	return int(cantidades[que].value)
+	if cantidades.has(que):
+		return int(cantidades[que].value)
+	return 0
 
 
 func _elegir(cual):
@@ -405,12 +410,10 @@ func _seguir(resaltar):
 		else:
 			for i in cosa["opciones"].size():
 				botones.add_child(_boton(cosa["opciones"][i], _elegir.bind(i)))
-	var puestas = marcas.keys()
-	puestas.sort()
-	if puestas.is_empty():
-		marcas_lbl.text = "Marcas: ninguna"
+	if marcas.is_empty():
+		marcas_lbl.text = "Marcas y variables: ninguna"
 	else:
-		marcas_lbl.text = "Marcas: " + ", ".join(PackedStringArray(puestas))
+		marcas_lbl.text = "Marcas y variables: " + Guion.describir(marcas)
 	# Se pinta el renglón que se está diciendo (solo cuando picas en la prueba).
 	for i in codigo.get_line_count():
 		codigo.set_line_background_color(i, Color(0, 0, 0, 0))

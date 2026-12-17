@@ -20,8 +20,6 @@ const PASO_PERSECUCION = 2.8
 const ENTRA_A = 4.5
 ## Segundos que un guardia te deja en paz después de platicar.
 const TREGUA = 4.0
-## Casillas de vacío entre un piso y el siguiente.
-const SEPARACION = 32
 ## Cacareo (botón 3): hasta dónde lo oyen los guardias (casillas), cada cuántos segundos
 ## se puede repetir y cuántos segundos se queda la parvada reunida a tu alrededor.
 const RADIO_CACAREO = 7.0
@@ -38,6 +36,8 @@ var rng = RandomNumberGenerator.new()
 var figura = "kiu"
 var inicio = Vector2(1.5, 1.5)
 var salidas = []
+## Lo que la salida pide además de las gallinas: condiciones sobre variables de los diálogos.
+var salida_pide = []
 var gallinas = []
 ## Las gallinas de todo el nivel, contando las de adentro de las casetas.
 var aves_total = 0
@@ -52,7 +52,15 @@ var maquinas = []
 ## Personajes y notas: {"id", "actor", "tipo", "opciones", "lugar", "pendiente"}.
 var hablantes = []
 var casetas = []
+var portales = []
+var triggers_codigo = []
+var triggers_usados = {}
+var portal_bloqueado = ""
+var aviso_portal_cd = 0.0
 var puestos = []
+## Escondites: {"id", "area", "planta"}. escondido: el que usas ahorita (null: ninguno).
+var escondites = []
+var escondido = null
 ## Los pisos: {"x0", "ancho", "largo", "datos"}.
 var pisos = []
 var piso_actual = 0
@@ -87,6 +95,7 @@ func construir():
 	mapa = Game.mapa_datos
 	if mapa.is_empty():
 		mapa = Formato.nuevo("sala")
+	Game.inicializar_variables_room(mapa, Game.room_actual, false)
 	rng.randomize()
 	# Sin rola propia (un interior), sigue la de afuera.
 	if mapa["musica"] != "":
@@ -103,24 +112,69 @@ func construir():
 	hud.inventario.activar()
 	proxima_orden = rng.randf_range(8.0, 14.0)
 	aves_total = _contar_aves_del_nivel()
+	salida_pide = []
+	if Game.pila.is_empty():
+		salida_pide = Guion.condicion(mapa.get("salida_si", ""))["terminos"]
 	_objetivo()
 	var volviendo = Game.punto_control.has("posicion")
 	if volviendo:
 		_restaurar()
+	var vino_de_portal = not Game.spawn_pendiente.is_empty()
+	if vino_de_portal:
+		var sx = int(Game.spawn_pendiente.get("x", -1))
+		var sy = int(Game.spawn_pendiente.get("y", -1))
+		var sp = clampi(int(Game.spawn_pendiente.get("planta", 0)), 0, pisos.size() - 1)
+		Game.spawn_pendiente = {}
+		if sx >= 0 and sy >= 0 and sx < pisos[sp]["ancho"] and sy < pisos[sp]["largo"]:
+			var punto_spawn = Vector2(pisos[sp]["x0"] + sx + 0.5, sy + 0.5)
+			jugador.colocar(punto_spawn)
+			piso_actual = sp
 	_recibir_mochila()
 	_formar_parvada()
 	_mostrar_inventario()
 	salida_lista = not _en_salida()
+	_marcar_portal_inicial()
 	if Game.llegando:
 		# Cruzar una puerta guarda un punto de control (sin anunciarlo).
 		Game.llegando = false
 		Game.checkpoint(_estado(jugador.punto()), false)
-	if not volviendo:
+	if not volviendo and not vino_de_portal:
 		_intro()
 
 
 func _intro():
-	await platicar(Guion.leer(mapa["intro"], ""), "", "intro")
+	var cod = str(mapa.get("codigo", "")).strip_edges()
+	if cod != "":
+		await ejecutar_codigo(cod, func():
+			if str(mapa.get("intro", "")).strip_edges() != "":
+				return await platicar(Guion.leer(mapa["intro"], ""), "", "intro")
+			return false)
+	else:
+		await platicar(Guion.leer(mapa["intro"], ""), "", "intro")
+
+
+func _al_modificar_recurso(nombre_up: String, delta: int):
+	if delta == 0:
+		return
+	if nombre_up in ["LLAVE", "LLAVES"]:
+		llaves = maxi(0, llaves + delta)
+		_mostrar_inventario()
+		Sonido.efecto("recoger")
+		hud.aviso("+%d llave(s)" % delta if delta > 0 else "%d llave(s)" % delta)
+	elif nombre_up in ["HUEVO", "HUEVOS"]:
+		revivir = maxi(0, revivir + delta)
+		_mostrar_inventario()
+		Sonido.efecto("recoger")
+		hud.aviso("+%d huevo(s)" % delta if delta > 0 else "%d huevo(s)" % delta)
+	elif nombre_up in ["GALLINA", "GALLINAS"]:
+		if delta > 0:
+			for _i in delta:
+				parvada.append("codigo_%d_%d" % [Time.get_ticks_msec(), _i])
+			Sonido.efecto("recoger")
+			hud.aviso("+%d gallina(s)" % delta)
+		else:
+			for _i in mini(-delta, parvada.size()):
+				parvada.pop_back()
 
 
 func _objetivo():
@@ -166,6 +220,7 @@ func _armar_plataforma():
 	juego.usar_mapa(mapa)
 	hud.extra.add_child(juego)
 	juego.preparar(1)
+	juego.portal_cruzado.connect(_cruzar_portal_2d)
 	if Game.pila.is_empty():
 		juego.resuelto.connect(_superar)
 		juego.cerrado.connect(hud._al_menu)
@@ -174,6 +229,24 @@ func _armar_plataforma():
 		juego.cerrado.connect(_salir_caseta)
 	hud.tactil_encima(true)
 	_abrir_plataforma(juego)
+
+
+func _cruzar_portal_2d(opciones: Dictionary):
+	if terminado:
+		return
+	terminado = true
+	var dest_id = str(opciones.get("destino_room", ""))
+	var spawn = Vector2i(int(opciones.get("spawn_x", -1)), int(opciones.get("spawn_y", -1)))
+	var dest_planta = int(opciones.get("destino_planta", 0))
+	var ref_portal = str(opciones.get("destino_portal", "")).strip_edges()
+	if ref_portal != "":
+		var dest_room = mapa if (dest_id == "" or dest_id == Game.room_actual) else Game.obtener_room(dest_id)
+		var p_dest = Formato.resolver_portal_destino(dest_room, ref_portal)
+		if not p_dest.is_empty():
+			dest_planta = int(p_dest["planta"])
+			spawn = Vector2i(int(p_dest["x"]), int(p_dest["y"]))
+	Sonido.efecto("escalera")
+	Game.cruzar_portal_room(dest_id, spawn, dest_planta, _estado(Vector2.ZERO, true))
 
 
 func _abrir_plataforma(juego):
@@ -190,9 +263,9 @@ func _armar_pisos():
 	for datos in Formato.plantas(mapa):
 		pisos.append({"x0": x0, "ancho": Formato.columnas(datos), "largo": Formato.renglones(datos),
 			"datos": datos})
-		x0 += Formato.columnas(datos) + SEPARACION
+		x0 += Formato.columnas(datos) + Formato.SEPARACION_PISOS
 		fondo = maxi(fondo, Formato.renglones(datos))
-	ancho = x0 - SEPARACION
+	ancho = x0 - Formato.SEPARACION_PISOS
 	largo = fondo
 	for n in pisos.size():
 		var planta = pisos[n]
@@ -201,7 +274,7 @@ func _armar_pisos():
 		if planta["largo"] < fondo:
 			solidos.append(Rect2(planta["x0"], planta["largo"], planta["ancho"], fondo - planta["largo"]))
 		if n < pisos.size() - 1:
-			solidos.append(Rect2(planta["x0"] + planta["ancho"], 0, SEPARACION, fondo))
+			solidos.append(Rect2(planta["x0"] + planta["ancho"], 0, Formato.SEPARACION_PISOS, fondo))
 		var tamanos = Formato.huellas(planta["datos"])
 		for y in planta["largo"]:
 			_armar_renglon(n, y, tamanos)
@@ -209,17 +282,32 @@ func _armar_pisos():
 
 func _armar_renglon(n, y, tamanos):
 	var x0 = pisos[n]["x0"]
-	var fila = pisos[n]["datos"]["filas"][y]
+	var datos_piso = pisos[n]["datos"]
+	var fila = datos_piso["filas"][y]
 	var x = 0
 	while x < fila.length():
 		var c = fila[x]
 		var tramo = 1
-		# Paredes y jaulas seguidas se hacen de una sola pieza.
+		var op_b = Formato.opciones_de(datos_piso, x, y) if BLOQUES.has(c) else {}
+		var alt_b = int(op_b.get("altura", 1))
+		var ini_b = int(op_b.get("inicio_y", 0))
+		var pat_b = str(op_b.get("patron", "")).strip_edges()
+		# Paredes y jaulas seguidas con la misma configuración se hacen de una sola pieza.
 		if c == "#" or c == "J":
 			while x + tramo < fila.length() and fila[x + tramo] == c:
+				var sop = Formato.opciones_de(datos_piso, x + tramo, y)
+				if int(sop.get("altura", 1)) != alt_b or int(sop.get("inicio_y", 0)) != ini_b or str(sop.get("patron", "")).strip_edges() != pat_b:
+					break
 				tramo += 1
 		if BLOQUES.has(c):
-			caja(BLOQUES[c][0], x0 + x, y, tramo, 1.0, BLOQUES[c][1])
+			var unit_h = BLOQUES[c][1]
+			if pat_b != "":
+				for i in pat_b.length():
+					if pat_b[i] == "1":
+						var nivel_y = ini_b + i
+						caja(BLOQUES[c][0], x0 + x, y, tramo, 1.0, unit_h, nivel_y == 0, Color.WHITE, float(nivel_y) * unit_h)
+			elif alt_b > 0:
+				caja(BLOQUES[c][0], x0 + x, y, tramo, 1.0, unit_h * float(alt_b), ini_b == 0, Color.WHITE, float(ini_b) * unit_h)
 		elif c != ".":
 			_armar_pieza(n, c, x, y, tamanos)
 		x += tramo
@@ -267,10 +355,29 @@ func _armar_pieza(n, c, x, y, tamanos):
 			cuerpo.visible = not pendiente
 			hablantes.append({"id": id, "actor": cuerpo, "tipo": c, "opciones": opciones,
 				"lugar": centro, "pendiente": pendiente, "planta": n})
+		"E":
+			var sitio = Rect2(gx, y, 1.0, 1.0)
+			caja("heno", gx, y, 1.0, 1.0, 0.9, true, Color(0.8, 1.0, 0.7))
+			escondites.append({"id": id, "area": sitio, "planta": n})
 		"*":
 			var marca = disco(0.45, Color(1.0, 0.85, 0.2, 0.45))
 			marca.position = Vector3(centro.x, 0.05, centro.y)
 			puestos.append({"id": id, "centro": centro, "disco": marca, "usado": false})
+		"O":
+			_armar_portal(n, id, centro, gx, y, opciones)
+		"Z":
+			# Trigger invisible programable
+			triggers_codigo.append({"id": id, "centro": centro, "planta": n, "opciones": opciones})
+
+
+func _armar_portal(n, id, centro: Vector2, gx: int, y: int, opciones: Dictionary):
+	var es_interact = opciones.get("activacion", "on_touch") == "on_interact"
+	var color_portal = Color(0.85, 0.4, 1.0, 0.55) if es_interact else Color(0.2, 0.9, 1.0, 0.55)
+	zona(gx, y, 1.0, 1.0, Color(color_portal.r, color_portal.g, color_portal.b, 0.35))
+	var anillo = disco(0.45, color_portal)
+	anillo.position = Vector3(centro.x, 0.06, centro.y)
+	var cond = Guion.condicion(str(opciones.get("condicion", "")))["terminos"]
+	portales.append({"id": id, "centro": centro, "planta": n, "opciones": opciones, "cond": cond})
 
 
 ## Las casillas que ocupa una pieza grande, ya en el mundo.
@@ -385,8 +492,11 @@ func texto_contadores() -> String:
 
 
 func actualizar(delta):
+	if escondido != null and Input.is_action_just_pressed("kk_b"):
+		_salir_del_escondite()
 	if jugador == null:
 		return
+	Game.tiempo_nivel += delta
 	for h in hablantes:
 		if h["pendiente"] and h["planta"] == piso_actual and _toca_entrar(h):
 			_llega(h)
@@ -395,6 +505,7 @@ func actualizar(delta):
 	tiempo_ajuste = maxf(0.0, tiempo_ajuste - delta)
 	espera_cacareo = maxf(0.0, espera_cacareo - delta)
 	reunida = maxf(0.0, reunida - delta)
+	aviso_portal_cd = maxf(0.0, aviso_portal_cd - delta)
 	var p = jugador.punto()
 	if huella.is_empty() or p.distance_to(huella.back()) > 0.15:
 		huella.append(p)
@@ -408,6 +519,10 @@ func actualizar(delta):
 		return
 	_recoger()
 	_tocar_puestos()
+	_tocar_portales()
+	_tocar_triggers()
+	if terminado:
+		return
 	_transparentar()
 	hud.pista(_pista())
 	if not _en_salida():
@@ -415,15 +530,19 @@ func actualizar(delta):
 	elif not Game.pila.is_empty():
 		if salida_lista:
 			_salir_caseta()
-	elif _libres() >= _pedidas():
+	elif _libres() >= _pedidas() and _salida_abierta():
 		_superar()
 
 
 func al_actuar():
 	if jugador == null:
 		return
+	if escondido != null:
+		_salir_del_escondite()
+		return
 	var algo = _cercano()
 	if algo.is_empty():
+		saltar_jugador()
 		return
 	match algo["clase"]:
 		"maquina":
@@ -438,6 +557,10 @@ func al_actuar():
 			_entrar(algo["cosa"])
 		"escalera":
 			_usar_escalera(algo["cosa"])
+		"portal":
+			_usar_portal(algo["cosa"])
+		"escondite":
+			_esconderse(algo["cosa"])
 		"gallina":
 			_ayudar(algo["cosa"])
 
@@ -538,6 +661,22 @@ func _cercano() -> Dictionary:
 		if d < distancia:
 			distancia = d
 			mejor = {"clase": "escalera", "cosa": escalera}
+	for portal in portales:
+		if portal["planta"] != piso_actual:
+			continue
+		if portal["opciones"].get("activacion", "on_touch") != "on_interact":
+			continue
+		var d = p.distance_to(portal["centro"])
+		if d < distancia:
+			distancia = d
+			mejor = {"clase": "portal", "cosa": portal}
+	for sitio in escondites:
+		if sitio["planta"] != piso_actual:
+			continue
+		var d = _hasta(p, sitio["area"]) + 0.35
+		if d < distancia:
+			distancia = d
+			mejor = {"clase": "escondite", "cosa": sitio}
 	for guardia in guardias:
 		var o = guardia.datos["opciones"]
 		if o["texto"].strip_edges() == "" and o["interaccion"].strip_edges() == "":
@@ -551,6 +690,8 @@ func _cercano() -> Dictionary:
 
 
 func _pista() -> String:
+	if escondido != null:
+		return "[Acción] Salir del escondite"
 	var algo = _cercano()
 	if not algo.is_empty():
 		var cosa = algo["cosa"]
@@ -576,12 +717,20 @@ func _pista() -> String:
 					propio = "%s al %s" % ["Subir" if cosa["sube"] else "Bajar",
 						Formato.nombre_planta(cosa["destino"]["planta"])]
 				return "[Acción] " + propio
+			"portal":
+				var propio = str(cosa["opciones"].get("interaccion", "")).strip_edges()
+				return "[Acción] " + (propio if propio != "" else "Usar portal")
+			"escondite":
+				return "[Acción] Esconderte"
 			"gallina":
 				if cosa.datos["estado"] == "obediente":
 					return "[Acción] Desactivar su obediencia"
 				return "[Acción] Revivir" if revivir > 0 else "Necesitas un huevo para revivirla"
 	if Game.pila.is_empty() and _en_salida() and _libres() < _pedidas():
 		return "Faltan gallinas: %d de %d" % [_libres(), _pedidas()]
+	if Game.pila.is_empty() and _en_salida() and not _salida_abierta():
+		var aviso = mapa.get("salida_pista", "").strip_edges()
+		return aviso if aviso != "" else "La salida sigue cerrada: todavía falta algo."
 	return ""
 
 
@@ -695,7 +844,8 @@ func _recoger():
 			_mostrar_inventario()
 
 
-## Para las condiciones de los guiones ("? llave", "? gallinas 2").
+## Lo que el juego sabe del nivel, para las condiciones (palabras reservadas de
+## mapas/guion.gd: LLAVES, GALLINAS, OBEDIENCIA...) de los guiones y de la salida.
 func cuantos(que: String) -> int:
 	match que:
 		"llave":
@@ -704,7 +854,35 @@ func cuantos(que: String) -> int:
 			return revivir
 		"gallinas":
 			return _libres()
+		"gallinas_total":
+			return aves_total
+		"obediencia":
+			return maxi(0, Game.obedeciste - Game.base_nivel["obedeciste"])
+		"desobediencia":
+			return maxi(0, Game.desacataste - Game.base_nivel["desacataste"])
+		"obediencia_total":
+			return Game.obedeciste
+		"desobediencia_total":
+			return Game.desacataste
+		"piso":
+			return piso_actual + 1
+		"intentos":
+			return Game.intentos_nivel
+		"tiempo":
+			return int(Game.tiempo_nivel)
+		"escondido":
+			return 1 if escondido != null else 0
+		"perseguido":
+			return 1 if _perseguido() else 0
 	return 0
+
+
+## ¿Algún guardia de este piso te está persiguiendo?
+func _perseguido() -> bool:
+	for guardia in guardias:
+		if guardia.datos["planta"] == piso_actual and guardia.datos["vigia"].estado == "persigue":
+			return true
+	return false
 
 
 func _libres() -> int:
@@ -720,6 +898,11 @@ func _pedidas() -> int:
 	if mapa["salida"] < 0:
 		return aves_total
 	return mini(mapa["salida"], aves_total)
+
+
+## ¿Se cumple lo que la salida pide además de las gallinas (variables de los diálogos)?
+func _salida_abierta() -> bool:
+	return Guion.cumple(Game.variables_actuales(), cuantos, salida_pide)
 
 
 func _en_salida() -> bool:
@@ -776,7 +959,14 @@ func _conversar(h):
 	cuerpo.mirar(jugador.position.x - cuerpo.position.x)
 	hud.pista("")
 	# Si se cortó ("-> cortar"), todavía no cuenta: se puede volver a platicar.
-	var cortada = await platicar(guion, opciones["voz"], h["id"])
+	var cod = str(opciones.get("codigo", "")).strip_edges()
+	var cortada = false
+	if cod != "":
+		bloqueado = true
+		cortada = await ejecutar_codigo(cod, func(): return await platicar(guion, opciones["voz"], h["id"]))
+		bloqueado = false
+	else:
+		cortada = await platicar(guion, opciones["voz"], h["id"])
 	if cortada or platicas.has(h["id"]):
 		return
 	platicas.append(h["id"])
@@ -811,7 +1001,13 @@ func _platicar_guardia(guardia):
 	guardia.datos["tregua"] = TREGUA
 	reparto[Sonido.clave_voz(quien)] = guardia
 	hud.pista("")
-	await platicar(guion, voz, guardia.datos["id"])
+	var cod = str(opciones.get("codigo", "")).strip_edges()
+	if cod != "":
+		bloqueado = true
+		await ejecutar_codigo(cod, func(): return await platicar(guion, voz, guardia.datos["id"]))
+		bloqueado = false
+	else:
+		await platicar(guion, voz, guardia.datos["id"])
 
 
 # ------------------------------------------------------------ casetas
@@ -980,7 +1176,7 @@ func _mover_guardias(delta):
 		var le_importa = actitud == "persigue" or (actitud == "gallinas" and _libres() > 0)
 		vigia.radio = _vision(datos["opciones"]["vision"])
 		if vigia.actualizar(delta, jugador.punto(),
-				le_importa and gracia <= 0.0 and datos["tregua"] <= 0.0) == "atrapado":
+				le_importa and gracia <= 0.0 and datos["tregua"] <= 0.0 and escondido == null) == "atrapado":
 			loss("Te atraparon.")
 			return
 		if not le_importa:
@@ -988,6 +1184,32 @@ func _mover_guardias(delta):
 		for gallina in gallinas:
 			if gallina.datos["estado"] == "libre" and guardia.punto().distance_to(gallina.punto()) < 0.55:
 				_caer(gallina)
+
+
+## J3 (provisional): con Acción Kiu se mete y los guardias dejan de verlo hasta que salga.
+## Las gallinas que lo siguen se quedan donde estaban, a la vista. No se puede entrar si
+## algún guardia del piso ya te persigue o te está viendo.
+func _esconderse(sitio):
+	for guardia in guardias:
+		if guardia.datos["planta"] != piso_actual:
+			continue
+		var estado = guardia.datos["vigia"].estado
+		if estado == "persigue" or estado == "sospecha":
+			hud.aviso("Te están viendo: ahorita no puedes esconderte.")
+			return
+	escondido = sitio
+	jugador.andando = false
+	jugador.visible = false
+	movimiento_manual = true
+	Sonido.efecto("boton")
+	hud.aviso("Escondido. Acción o B para salir.")
+
+
+func _salir_del_escondite():
+	escondido = null
+	jugador.visible = true
+	movimiento_manual = false
+	Sonido.efecto("boton")
 
 
 func _caer(gallina):
@@ -1173,5 +1395,131 @@ func _a_mapas():
 	Game.ir_a.emit("mapas")
 
 
+# ------------------------------------------------------------ portales
+func _marcar_portal_inicial():
+	portal_bloqueado = ""
+	if jugador == null:
+		return
+	var p = jugador.punto()
+	for portal in portales:
+		if portal["planta"] == piso_actual and p.distance_to(portal["centro"]) < 0.75:
+			portal_bloqueado = portal["id"]
+			return
+
+
+func _tocar_portales():
+	if jugador == null or terminado or bloqueado:
+		return
+	var p = jugador.punto()
+	if portal_bloqueado != "":
+		var sigue_encima = false
+		for portal in portales:
+			if portal["id"] == portal_bloqueado and portal["planta"] == piso_actual and p.distance_to(portal["centro"]) < 0.75:
+				sigue_encima = true
+				break
+		if not sigue_encima:
+			portal_bloqueado = ""
+	for portal in portales:
+		if portal["planta"] != piso_actual:
+			continue
+		if portal["opciones"].get("activacion", "on_touch") != "on_touch":
+			continue
+		if portal["id"] == portal_bloqueado:
+			continue
+		if p.distance_to(portal["centro"]) < 0.58:
+			_usar_portal(portal)
+			return
+
+
+func _portal_permitido(portal) -> bool:
+	if portal["cond"].is_empty():
+		return true
+	return Guion.cumple(Game.variables_actuales(), cuantos, portal["cond"])
+
+
+func _usar_portal(portal):
+	var op = portal["opciones"]
+	if not _portal_permitido(portal):
+		if aviso_portal_cd <= 0.0:
+			var msg = str(op.get("aviso", "")).strip_edges()
+			hud.aviso(msg if msg != "" else "El portal está cerrado (falta una condición).")
+			aviso_portal_cd = 1.6
+		return
+	var dest_id = str(op.get("destino_room", ""))
+	var dest_planta = int(op.get("destino_planta", 0))
+	var sx = int(op.get("spawn_x", -1))
+	var sy = int(op.get("spawn_y", -1))
+	var ref_portal = str(op.get("destino_portal", "")).strip_edges()
+	if ref_portal != "":
+		var dest_room = mapa if (dest_id == "" or dest_id == Game.room_actual) else Game.obtener_room(dest_id)
+		var p_dest = Formato.resolver_portal_destino(dest_room, ref_portal)
+		if not p_dest.is_empty():
+			dest_planta = int(p_dest["planta"])
+			sx = int(p_dest["x"])
+			sy = int(p_dest["y"])
+	if dest_id == "" or dest_id == Game.room_actual:
+		# Teletransporte dentro de la misma room.
+		var sp = clampi(dest_planta, 0, pisos.size() - 1)
+		var punto_dest = inicio
+		if sx >= 0 and sy >= 0 and sx < pisos[sp]["ancho"] and sy < pisos[sp]["largo"]:
+			punto_dest = Vector2(pisos[sp]["x0"] + sx + 0.5, sy + 0.5)
+		bloqueado = true
+		hud.pista("")
+		jugador.andando = false
+		Sonido.efecto("escalera")
+		await hud.parpadeo(_teletransportar_en_room.bind(sp, punto_dest))
+		_marcar_portal_inicial()
+		bloqueado = false
+		return
+	terminado = true
+	hud.pista("")
+	hud.quitar_orden()
+	Sonido.efecto("escalera")
+	Game.cruzar_portal_room(dest_id, Vector2i(sx, sy), dest_planta, _estado(jugador.punto(), true))
+
+
+func _teletransportar_en_room(sp: int, punto: Vector2):
+	piso_actual = sp
+	jugador.colocar(punto)
+	huella.clear()
+	for gallina in gallinas:
+		if gallina.datos["estado"] == "libre":
+			gallina.colocar(punto)
+	for guardia in guardias:
+		guardia.datos["vigia"].olvidar()
+	gracia = maxf(gracia, 1.2)
+	salida_lista = not _en_salida()
+	_transparentar()
+	_seguir(true)
+
+
 func _otra_vez():
-	Game.abrir_mapa(Game.mapa_datos, "editor")
+	Game.abrir_mapa(Game.mapa_raiz if not Game.mapa_raiz.is_empty() else Game.mapa_datos, "editor")
+
+
+func _tocar_triggers():
+	if jugador == null or bloqueado or terminado:
+		return
+	var p = jugador.punto()
+	for tr in triggers_codigo:
+		if tr["planta"] != piso_actual:
+			continue
+		var tid = tr["id"]
+		var una_vez = str(tr["opciones"].get("una_vez", "true")).to_lower() != "false"
+		if una_vez and triggers_usados.has(tid):
+			continue
+		if p.distance_to(tr["centro"]) < 0.65:
+			var cod = str(tr["opciones"].get("codigo", "")).strip_edges()
+			if cod == "":
+				continue
+			triggers_usados[tid] = true
+			bloqueado = true
+			await ejecutar_codigo(cod, Callable())
+			bloqueado = false
+			return
+
+func _limites_camara() -> Rect2:
+	if piso_actual >= 0 and piso_actual < pisos.size():
+		var pf = pisos[piso_actual]
+		return Rect2(float(pf["x0"]), 0.0, float(pf["ancho"]), float(pf["largo"]))
+	return super._limites_camara()

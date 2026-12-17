@@ -1,0 +1,52 @@
+{
+	"version": 1,
+	"nombre": "prueba condiciones",
+	"modo": "sala",
+	"piso": "piso_pasto",
+	"musica": "escape.ogg",
+	"objetivo": "Taquera, prota, 3 gallinas y sin acatar órdenes",
+	"intro": "Prueba: Mapa de la 0.11.1 para probar las condiciones de la salida. Bórralo cuando no lo ocupes.\n",
+	"salida": 0,
+	"ordenes": true,
+	"momento": "",
+	"salida_si": "hablar_con_taquera && besar_la_prota,\nGALLINAS==3 && DESOBEDIENCIA==1,\nDESOBEDIENCIA>=1,\nOBEDIENCIA<=0,\nbesar_la_prota==True, #comentario con \"#\", manejar true y false con la primera en mayúsculas\n",
+	"salida_pista": "Falta: hablar con la taquera, besar a la prota, 3 gallinas contigo, desacatar 1 orden y no acatar ninguna.",
+	"lugar": "",
+	"region": "",
+	"filas": [
+		"########################",
+		"#......................#",
+		"#......................#",
+		"#...g..............g...#",
+		"#.......n..........n...#",
+		"#......................#",
+		"#..........g...........#",
+		"#......................#",
+		"#......................#",
+		"#.P..................S.#",
+		"#......................#",
+		"########################"
+	],
+	"datos": {
+		"8,4": {
+			"figura": "empleado",
+			"quien": "Taquera",
+			"interaccion": "Hablar con la taquera",
+			"texto": "Hola, qué te sirvo?\n> un taco\n\tVa, aquí tienes.\n\t>hablar_con_taquera = True\n> nada -> cortar\n\tLuego vienes.\n",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		},
+		"19,4": {
+			"figura": "karen",
+			"quien": "La prota",
+			"interaccion": "Hablar con la prota",
+			"texto": "Oye, eres tú.\nUn besito?\n> sí\n\tMuac.\n\t>besar_la_prota = True\n> no -> cortar\n\tAy, bueno.\n",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		}
+	}
+}

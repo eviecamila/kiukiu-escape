@@ -161,6 +161,17 @@ static func retos_de(tipo: String) -> Array:
 	return lista
 
 
+## Lo que se limita al jugar: lo del reto, menos lo que «Ando chill» apaga (las vidas, y el
+## tiempo salvo que lo pidas en Opciones). Para mostrarlo en el editor se usa limites().
+static func limites_de_juego(o: Dictionary, chill = false, chill_con_tiempo = false) -> Dictionary:
+	var l = limites(o)
+	if chill:
+		l["vidas"] = 0
+		if not chill_con_tiempo:
+			l["segundos"] = 0
+	return l
+
+
 ## Qué se limita. 0 = sin límite. "justo": solo los toques exactos (estados).
 static func limites(o: Dictionary) -> Dictionary:
 	var l = {"vidas": 0, "segundos": 0, "movimientos": 0, "justo": false}

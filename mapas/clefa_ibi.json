@@ -1,0 +1,535 @@
+{
+	"version": 1,
+	"nombre": "clefa ibi",
+	"modo": "sala",
+	"piso": "piso_pasto",
+	"musica": "coyeye.ogg",
+	"objetivo": "Salva a la gallina en una jaula",
+	"intro": "",
+	"salida": 0,
+	"salida_si": "GALLINAS == 2\nHUEVOS == 1",
+	"salida_pista": "Necesitas un huevo y 2 gallinas",
+	"lugar": "",
+	"region": "",
+	"ordenes": false,
+	"momento": "",
+	"jugador": "",
+	"fondo": "",
+	"filas": [
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"..................S.............",
+		".......Q.n.......!..............",
+		"................#...............",
+		"####h..####.##...###............",
+		"..###...........................",
+		"..#Z#...........................",
+		".n#.#.cK..O.....................",
+		"...*....................#.......",
+		".P.!...........C........#.......",
+		"........................#.......",
+		"................................",
+		"................................",
+		"...###.###.###.###.###.###......",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................",
+		"................................"
+	],
+	"datos": {
+		"9,5": {
+			"figura": "karen",
+			"quien": "La delgada",
+			"interaccion": "Hablar con karen",
+			"texto": "Hola, ¿Cómo te llamas?\nok... no me quieres decir?\nah pues, come taco jajajaja...\njajajaja\n...\nbueno ya... yo no te puedo dar ninguna llave\npero dentro de la caseta que está para allá\npuedes recoger la llave, pásale...\ncon confianza, jijijijiji",
+			"codigo": "",
+			"voz": "",
+			"entrada": "no",
+			"despues": "nada",
+			"grupo": "A"
+		},
+		"17,5": {
+			"quien": "Nota",
+			"interaccion": "",
+			"texto": "? GALLINAS != 2\n\tDejame adivinar... te faltan gallinas verdad?\n\t-> cortar",
+			"codigo": "",
+			"voz": ""
+		},
+		"16,6": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"0,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"1,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"2,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"3,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"4,7": {
+			"quien": "el mas huevon de la chamba",
+			"interaccion": "Hablar con vladi",
+			"texto": "hola pinche gallina",
+			"codigo": "",
+			"voz": "",
+			"vision": 3,
+			"actitud": "gallinas",
+			"oido": "oye"
+		},
+		"7,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"8,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"9,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"10,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"12,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"13,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"17,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"18,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"19,7": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"2,8": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"3,8": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"4,8": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"2,9": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"3,9": {
+			"codigo": "play_cutscene(\"la golda\")",
+			"una_vez": "true"
+		},
+		"4,9": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"1,10": {
+			"figura": "camila",
+			"quien": "La golda",
+			"interaccion": "hablar con la golda",
+			"texto": "hola corazón\nse te murió la gallina?\nten un huevo, revivela plz\n> play_cutscene(\"la golda\")",
+			"codigo": "play_cutscene(\"la golda\")\nmain",
+			"voz": "camila",
+			"entrada": "no",
+			"despues": "huevo",
+			"grupo": "A"
+		},
+		"2,10": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"4,10": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": ""
+		},
+		"6,10": {
+			"grupo": "A",
+			"tipo": "plataforma",
+			"nivel": 2,
+			"titulo": "",
+			"mensaje": "",
+			"reto": "perfecto",
+			"vidas": 3,
+			"segundos": 30,
+			"movimientos": 10,
+			"al_perder": "reintentar",
+			"mapa": "",
+			"dentro": {
+				"version": 1,
+				"nombre": "Mapa prron",
+				"modo": "plataforma",
+				"piso": "piso_tierra",
+				"musica": "coyeye.ogg",
+				"objetivo": "",
+				"intro": "",
+				"salida": 0,
+				"salida_si": "",
+				"salida_pista": "",
+				"lugar": "Sonora.Navojoa.echtojoa",
+				"region": "",
+				"ordenes": false,
+				"momento": "",
+				"jugador": "kiu",
+				"fondo": "fabrica",
+				"filas": [
+					"........................................",
+					"........................................",
+					"........................................",
+					"........................................",
+					"........................................",
+					"......G.................................",
+					".o...WWWWWWWWWWWWWWWW...................",
+					"HHH.G..........................G........",
+					"WWWWWWWWWWWWWWWWWWWWWWW..WW..WWWWWWWWWWW",
+					"........................W...W...........",
+					"......................WW..WW............",
+					".....................W...W..............",
+					"...................WW..WW........AAAAAA.",
+					"..........W.......W...W.........AAAA....",
+					".........W.WG...WW..WW.........AAAAA.AAA",
+					"........W...W..W...W..........AAAAAA....",
+					"....W...W.M.WWW..WW..........AAAAAAAAAA.",
+					"P..WW.G.W.W.W...............AAAAAAAAAM..",
+					"TTTTTTTTT^^^TTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+				],
+				"datos": {},
+				"variables": [],
+				"cutscenes": [],
+				"codigo": "",
+				"camaras": []
+			},
+			"personaje": "",
+			"fondo": "",
+			"banco": "",
+			"preguntas": [],
+			"orden": "fijo",
+			"revolver": true,
+			"pasar": 0,
+			"columnas": 3,
+			"renglones": 3,
+			"estados": [
+				"libre",
+				"OBEDECE"
+			],
+			"meta": 0,
+			"al_azar": true,
+			"inicial": []
+		},
+		"7,10": {
+			"grupo": "A"
+		},
+		"10,10": {
+			"nombre": "1",
+			"destino_room": "room_2",
+			"destino_portal": "0:6,14",
+			"destino_planta": 0,
+			"spawn_x": 6,
+			"spawn_y": 14,
+			"activacion": "on_touch",
+			"condicion": "",
+			"interaccion": "",
+			"aviso": ""
+		},
+		"24,11": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "10001"
+		},
+		"3,12": {
+			"quien": "Nota",
+			"interaccion": "Leer nota",
+			"texto": "no te preocupes Kiu\nseguimos con vida\nyo tambien aprendí a escribir\nabre esa compu y gana porfas\npero no seas lento jijijiji",
+			"codigo": "",
+			"voz": "nota"
+		},
+		"15,12": {
+			"interaccion": "",
+			"dentro": {
+				"version": 1,
+				"nombre": "interior",
+				"modo": "sala",
+				"piso": "piso_concreto",
+				"musica": "coyeye.ogg",
+				"objetivo": "recoge esa llave y sal",
+				"intro": "Hola, Kiu\n¿Ves esa llave que está ahí?\npues júntala porfaor",
+				"salida": 0,
+				"salida_si": "",
+				"salida_pista": "",
+				"lugar": "",
+				"region": "",
+				"ordenes": false,
+				"momento": "",
+				"jugador": "",
+				"fondo": "",
+				"filas": [
+					"..............",
+					"..............",
+					"......k.......",
+					"..............",
+					"..............",
+					"..............",
+					"..............",
+					"......P.......",
+					"..............",
+					"......S......."
+				],
+				"datos": {},
+				"variables": [],
+				"cutscenes": [],
+				"codigo": "",
+				"camaras": []
+			},
+			"ancho": 3,
+			"alto": 4,
+			"profundidad": 10
+		},
+		"24,12": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "10001"
+		},
+		"24,13": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "0111"
+		},
+		"3,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "0111"
+		},
+		"4,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "10001"
+		},
+		"5,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "10001"
+		},
+		"7,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11111"
+		},
+		"8,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "00100"
+		},
+		"9,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11111"
+		},
+		"11,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11111"
+		},
+		"12,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "1"
+		},
+		"13,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11111"
+		},
+		"15,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11111"
+		},
+		"16,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "00011"
+		},
+		"17,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "00011"
+		},
+		"19,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11111"
+		},
+		"20,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "001001"
+		},
+		"21,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11111"
+		},
+		"23,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "10111"
+		},
+		"24,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "10101"
+		},
+		"25,16": {
+			"altura": 1,
+			"inicio_y": 0,
+			"patron": "11101"
+		}
+	},
+	"variables": [],
+	"cutscenes": [
+		{
+			"name": "la golda",
+			"frames": [
+				{
+					"id": 1,
+					"image": "res://assets/cinematicas/yate.png",
+					"text": "van rumbo a la isla epstein",
+					"autoskip_time": 0.0,
+					"can_skip": true
+				},
+				{
+					"id": 2,
+					"image": "res://assets/cinematicas/camila_pepe.png",
+					"text": "chupas",
+					"autoskip_time": 0.0,
+					"can_skip": true
+				}
+			]
+		}
+	],
+	"codigo": "#change_camera(\"cam_1\")\n#change_camera(\"cam_2\")",
+	"camaras": [
+		{
+			"id": "cam_1",
+			"x": 0,
+			"y": 3,
+			"base": 20,
+			"altura": 12,
+			"movida": "move"
+		},
+		{
+			"id": "cam_2",
+			"x": 12,
+			"y": 9,
+			"base": 8,
+			"altura": 6,
+			"movida": "move"
+		}
+	],
+	"rooms": {
+		"room_2": {
+			"version": 1,
+			"nombre": "Room 2",
+			"modo": "sala",
+			"piso": "piso_tierra",
+			"musica": "",
+			"objetivo": "",
+			"intro": "",
+			"salida": 0,
+			"salida_si": "",
+			"salida_pista": "",
+			"lugar": "",
+			"region": "",
+			"ordenes": false,
+			"momento": "",
+			"jugador": "",
+			"fondo": "",
+			"filas": [
+				"..............................",
+				"..............................",
+				"...........................S..",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"..............................",
+				"......O.......................",
+				"..P...........................",
+				"..............................",
+				".............................."
+			],
+			"datos": {
+				"6,14": {
+					"nombre": "2",
+					"destino_room": "principal",
+					"destino_portal": "0:10,10",
+					"destino_planta": 0,
+					"spawn_x": 10,
+					"spawn_y": 10,
+					"activacion": "on_touch",
+					"condicion": "",
+					"interaccion": "",
+					"aviso": ""
+				}
+			},
+			"variables": [],
+			"cutscenes": [],
+			"codigo": "",
+			"camaras": []
+		}
+	}
+}

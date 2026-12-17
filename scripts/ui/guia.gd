@@ -13,6 +13,7 @@ const BOTONES = {
 var pares = []
 var tam = 11
 var visto_mando = false
+var visto_tactil = false
 var apretada = ""
 
 
@@ -35,6 +36,7 @@ func _armar():
 		remove_child(hijo)
 		hijo.queue_free()
 	visto_mando = Game.con_mando
+	visto_tactil = Game.tactil
 	for par in pares:
 		var dato = BOTONES[par[0]]
 		var grupo = HBoxContainer.new()
@@ -53,7 +55,7 @@ func _armar():
 
 
 func _process(_delta):
-	if visto_mando != Game.con_mando and not pares.is_empty():
+	if (visto_mando != Game.con_mando or visto_tactil != Game.tactil) and not pares.is_empty():
 		_armar()
 
 

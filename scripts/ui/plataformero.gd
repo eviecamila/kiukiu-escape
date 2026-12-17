@@ -6,7 +6,10 @@ extends "res://scripts/ui/computadora.gd"
 ## (la vista avanza sola, de lado y de arriba a abajo).
 ## Con vidas, cada caída (y cada reinicio a mano) cuesta una.
 
+signal portal_cruzado(opciones: Dictionary)
+
 const Formato = preload("res://scripts/mapas/formato.gd")
+const Guion = preload("res://scripts/mapas/guion.gd")
 const CELDA = 24
 const COLUMNAS = 20
 const FILAS = 10
@@ -64,6 +67,11 @@ const NIVELES = [
 var mapa = []
 ## Mapa propio. Si está vacío se usa uno de NIVELES.
 var fijo = []
+var room_datos = {}
+var portales_datos = {}
+var portal_bloqueado = Vector2i(-1, -1)
+var portal_cercano = Vector2i(-1, -1)
+var aviso_portal_cd = 0.0
 var columnas = COLUMNAS
 var desfase = 0.0
 var desfase_y = 0.0
@@ -118,7 +126,13 @@ func _elegir_mapa():
 
 ## Un mapa 2D del editor: sus casillas, a quién controlas y su fondo.
 func usar_mapa(m: Dictionary):
+	room_datos = m
 	fijo = m["filas"]
+	portales_datos = {}
+	for y in m["filas"].size():
+		for x in m["filas"][y].length():
+			if m["filas"][y][x] == "O":
+				portales_datos[Vector2i(x, y)] = Formato.opciones_de(m, x, y)
 	if m.get("jugador", "") != "":
 		figura = m["jugador"]
 	fondo = m.get("fondo", "")
@@ -191,6 +205,16 @@ func reiniciar():
 			if mapa[fila][c] == "G":
 				var con_piso = _solido(c, fila + 1) or _punta(c, fila + 1)
 				guardias.append({"lugar": _parado_en(c, fila), "mirando": 1.0, "con_piso": con_piso})
+	portal_bloqueado = Vector2i(-1, -1)
+	portal_cercano = Vector2i(-1, -1)
+	if not Game.spawn_pendiente.is_empty():
+		var sx = int(Game.spawn_pendiente.get("x", -1))
+		var sy = int(Game.spawn_pendiente.get("y", -1))
+		Game.spawn_pendiente = {}
+		if sx >= 0 and sy >= 0 and sx < columnas and sy < mapa.size():
+			lugar = _parado_en(sx, sy)
+			if _letra(sx, sy) == "O":
+				portal_bloqueado = Vector2i(sx, sy)
 	rapidez = Vector2.ZERO
 	en_suelo = false
 	pedir_salto = 0.0
@@ -224,6 +248,7 @@ func al_abrir():
 func actualizar(delta):
 	if terminado:
 		return
+	aviso_portal_cd = maxf(0.0, aviso_portal_cd - delta)
 	if Input.is_action_just_pressed("kk_extra") and opciones["reto"] != "perfecto":
 		_reiniciar_a_mano()
 		return
@@ -231,6 +256,11 @@ func actualizar(delta):
 		if not Input.is_action_pressed("kk_accion"):
 			esperar_soltar = false
 	elif Input.is_action_just_pressed("kk_accion"):
+		if portal_cercano.x >= 0 and portales_datos.has(portal_cercano):
+			var pop = portales_datos[portal_cercano]
+			if pop.get("activacion", "on_touch") == "on_interact":
+				_activar_portal_2d(portal_cercano, pop)
+				return
 		pedir_salto = 0.12
 	# Arriba también salta, menos cuando hay una escalera que trepar.
 	if Input.is_action_just_pressed("kk_arriba") and not trepando and not _en_escalera(lugar):
@@ -466,6 +496,8 @@ func _revisar():
 	var x1 = int(floorf((lugar.x + ANCHO - 1.0) / CELDA))
 	var y0 = int(floorf(lugar.y / CELDA))
 	var y1 = int(floorf((lugar.y + ALTO - 0.001) / CELDA))
+	var encontrado_interact = Vector2i(-1, -1)
+	var sigue_bloqueado = false
 	for fila in range(maxi(y0, 0), mini(y1, mapa.size() - 1) + 1):
 		for columna in range(maxi(x0, 0), mini(x1, columnas - 1) + 1):
 			var cosa = mapa[fila][columna]
@@ -481,6 +513,55 @@ func _revisar():
 					completar("> CONDICIÓN DESBLOQUEADA")
 					return
 				estado_lbl.text = "Faltan fichas: %d" % (fichas - tomadas.size())
+			if cosa == "O":
+				var cel = Vector2i(columna, fila)
+				if cel == portal_bloqueado:
+					sigue_bloqueado = true
+				var pop = portales_datos.get(cel, {})
+				if pop.get("activacion", "on_touch") == "on_interact":
+					encontrado_interact = cel
+				elif cel != portal_bloqueado:
+					if _activar_portal_2d(cel, pop):
+						return
+	if not sigue_bloqueado:
+		portal_bloqueado = Vector2i(-1, -1)
+	if encontrado_interact != portal_cercano:
+		portal_cercano = encontrado_interact
+		if portal_cercano.x >= 0:
+			var pop = portales_datos.get(portal_cercano, {})
+			var msg = str(pop.get("interaccion", "")).strip_edges()
+			estado_lbl.text = "[A] " + (msg if msg != "" else "Entrar al portal")
+
+
+func _activar_portal_2d(_celda: Vector2i, pop: Dictionary) -> bool:
+	var cond_txt = str(pop.get("condicion", "")).strip_edges()
+	if cond_txt != "":
+		var terminos = Guion.condicion(cond_txt)["terminos"]
+		if not Guion.cumple(Game.variables_actuales(), func(_k): return 0, terminos):
+			if aviso_portal_cd <= 0.0:
+				var msg = str(pop.get("aviso", "")).strip_edges()
+				estado_lbl.text = msg if msg != "" else "Portal cerrado (falta condición)."
+				aviso_portal_cd = 1.4
+			return false
+	var dest_id = str(pop.get("destino_room", ""))
+	if dest_id == "" or dest_id == Game.room_actual:
+		var sx = int(pop.get("spawn_x", -1))
+		var sy = int(pop.get("spawn_y", -1))
+		var ref_portal = str(pop.get("destino_portal", "")).strip_edges()
+		if ref_portal != "" and not Game.mapa_datos.is_empty():
+			var p_dest = Formato.resolver_portal_destino(Game.mapa_datos, ref_portal)
+			if not p_dest.is_empty():
+				sx = int(p_dest["x"])
+				sy = int(p_dest["y"])
+		if sx >= 0 and sy >= 0 and sx < columnas and sy < mapa.size():
+			lugar = _parado_en(sx, sy)
+			rapidez = Vector2.ZERO
+			portal_bloqueado = Vector2i(sx, sy) if _letra(sx, sy) == "O" else Vector2i(-1, -1)
+			Sonido.efecto("escalera")
+		return true
+	terminado = true
+	portal_cruzado.emit(pop)
+	return true
 
 
 func _caer():
@@ -523,6 +604,14 @@ func _dibujar():
 				# Se ve apagada mientras falten fichas.
 				var tinte = Color.WHITE if tomadas.size() >= fichas else Color(1, 1, 1, 0.4)
 				area.draw_texture_rect(dibujos["meta"], cuadro, false, tinte)
+			elif cosa == "O":
+				var pop = portales_datos.get(Vector2i(columna, fila), {})
+				var es_interact = pop.get("activacion", "on_touch") == "on_interact"
+				var base_c = Color(0.85, 0.4, 1.0) if es_interact else Color(0.2, 0.9, 1.0)
+				var pulso = 0.75 + 0.25 * sin(vida * 5.0 + columna)
+				area.draw_rect(cuadro.grow(-2.0), Color(base_c, 0.35 * pulso))
+				area.draw_rect(cuadro.grow(-4.0), Color(base_c, 0.85), false, 2.0)
+				area.draw_rect(cuadro.grow(-8.0), Color(1, 1, 1, 0.7 * pulso))
 	for guardia in guardias:
 		var paso_g = int(reloj * 6.0) % 2
 		_dibujar_persona("empleado%d" % paso_g, guardia["lugar"], guardia["mirando"], Vector2.ONE, paso_g)

@@ -2,28 +2,36 @@ extends Node
 ## Estado global: campaña, checkpoints, roguelite, guardado y controles.
 
 signal ir_a(pantalla)
+## Los controles táctiles aparecieron o se escondieron solos (en Auto).
+signal tactil_cambio
+## Cambió la posición, escala u opacidad personalizada de los controles táctiles.
+signal layout_tactil_cambio
 
 const Formato = preload("res://scripts/mapas/formato.gd")
 const RUTA_GUARDADO = "user://kiu_save.cfg"
 const CAMPANA = ["formulario", "cine_nacimiento", "cine_camila", "cap4", "cap5",
 	"cap6_camila", "cap6_pepe", "reloj", "cine_destino", "viaje", "sinaloa", "jefe", "final"]
 ## Versión del juego (sale en el menú). 1.0 será el juego completo.
-const VERSION = "0.10.0"
+const VERSION = "0.11.3"
 ## Los controles del juego: acción -> [nombre, teclas, botones, eje, sentido].
 ## Teclas y botones se pueden cambiar en Opciones > Controles; esto es lo de fábrica.
 const CONTROLES = {
-	"kk_izq": ["Izquierda", [KEY_A, KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0],
-	"kk_der": ["Derecha", [KEY_D, KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0],
-	"kk_arriba": ["Arriba", [KEY_W, KEY_UP], [JOY_BUTTON_DPAD_UP], JOY_AXIS_LEFT_Y, -1.0],
-	"kk_abajo": ["Abajo", [KEY_S, KEY_DOWN], [JOY_BUTTON_DPAD_DOWN], JOY_AXIS_LEFT_Y, 1.0],
-	# Los tres botones del juego: A (botón 1), B (botón 2) y el botón 3.
-	"kk_accion": ["A (aceptar)", [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_J], [JOY_BUTTON_A], -1, 0.0],
-	"kk_b": ["B (volver)", [KEY_F, KEY_BACKSPACE, KEY_K, KEY_B], [JOY_BUTTON_B], -1, 0.0],
-	"kk_extra": ["Botón 3", [KEY_Q, KEY_L], [JOY_BUTTON_X, JOY_BUTTON_Y], -1, 0.0],
+	"kk_izq": ["Izquierda", [KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0],
+	"kk_der": ["Derecha", [KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0],
+	"kk_arriba": ["Arriba", [KEY_UP], [JOY_BUTTON_DPAD_UP], JOY_AXIS_LEFT_Y, -1.0],
+	"kk_abajo": ["Abajo", [KEY_DOWN], [JOY_BUTTON_DPAD_DOWN], JOY_AXIS_LEFT_Y, 1.0],
+	# Los tres botones del juego + rotación de cámara en 2.5D.
+	"kk_accion": ["Btn 1 (Aceptar / Salto / C)", [KEY_C, KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_A], -1, 0.0],
+	"kk_b": ["Btn 2 (Volver / Cancelar / X)", [KEY_X, KEY_BACKSPACE], [JOY_BUTTON_B], -1, 0.0],
+	"kk_extra": ["Btn 3 (Cluck / Z)", [KEY_Z], [JOY_BUTTON_X], -1, 0.0],
+	"kk_dash": ["Dash (Shift / L-RB)", [KEY_SHIFT], [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER], -1, 0.0],
+	"kk_inv": ["Btn 4 (Inventario / Espacio)", [KEY_SPACE], [JOY_BUTTON_Y], -1, 0.0],
+	"kk_cam_der": ["Cámara Der. (D / RT-ZR)", [KEY_D], [], JOY_AXIS_TRIGGER_RIGHT, 1.0],
+	"kk_cam_izq": ["Cámara Izq. (S / LT-ZL)", [KEY_S], [], JOY_AXIS_TRIGGER_LEFT, 1.0],
 	"kk_pausa": ["Pausa", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START], -1, 0.0],
 }
 ## Del mando solo se cambian estos (el movimiento es la cruceta y el stick).
-const BOTONES_CAMBIABLES = ["kk_accion", "kk_b", "kk_extra", "kk_pausa"]
+const BOTONES_CAMBIABLES = ["kk_accion", "kk_b", "kk_extra", "kk_dash", "kk_inv", "kk_cam_der", "kk_cam_izq", "kk_pausa"]
 const NOMBRES_BOTON = ["A", "B", "X", "Y", "Atrás", "Guía", "Start", "L3", "R3", "LB", "RB"]
 const NOMBRES_TECLA = {KEY_SPACE: "Espacio", KEY_ENTER: "Enter", KEY_KP_ENTER: "Enter (num.)",
 	KEY_BACKSPACE: "Retroceso", KEY_ESCAPE: "Esc", KEY_LEFT: "Flecha izq.", KEY_RIGHT: "Flecha der.",
@@ -39,6 +47,14 @@ const VELOCIDADES_TEXTO = [["Lenta", 20.0], ["Normal", 36.0], ["Rápida", 60.0],
 const CAPITULOS_RAPIDO = ["cap4", "cap5", "cap6_camila", "cap6_pepe", "reloj", "jefe"]
 ## Dispositivo de los eventos de "mouse" que en realidad son un dedo en la pantalla.
 const DEDO_EMULADO = -1
+## Layout normalizado (0..1 respecto al viewport), escala (0.5..2.0) y opacidad (0.2..1.0).
+const LAYOUT_TACTIL_DEFECTO = {
+	"joystick": {"pos": [0.12, 0.78], "escala": 1.0, "opacidad": 0.85},
+	"kk_accion": {"pos": [0.88, 0.78], "escala": 1.0, "opacidad": 0.90},
+	"kk_b": {"pos": [0.76, 0.86], "escala": 1.0, "opacidad": 0.85},
+	"kk_extra": {"pos": [0.91, 0.56], "escala": 1.0, "opacidad": 0.85},
+	"kk_pausa": {"pos": [0.94, 0.08], "escala": 1.0, "opacidad": 0.85},
+}
 
 var pantalla = "menu"
 var modo = "campana"
@@ -56,6 +72,12 @@ var marcas = {}
 var visitas = {}
 ## Contadores al empezar el nivel actual (es lo que se guarda en disco).
 var inicio_nivel = {"obedeciste": 0, "desacataste": 0, "picotazo": false}
+## Lo que valen OBEDIENCIA, DESOBEDIENCIA, INTENTOS y TIEMPO en las condiciones del nivel
+## (ver mapas/guion.gd): lo de la historia al empezar el nivel, y lo que se ha reintentado
+## y jugado desde entonces. Nada de esto se guarda en el disco.
+var base_nivel = {"obedeciste": 0, "desacataste": 0}
+var intentos_nivel = 0
+var tiempo_nivel = 0.0
 var carrera = {}
 ## Historia: sala actual del viaje, finales conseguidos y cuál se acaba de ver.
 var viaje_sala = 0
@@ -74,9 +96,18 @@ var volumen_sfx = 0.9
 var tactil_modo = "auto"
 var tactil = false
 var vector_tactil = Vector2.ZERO
+var layout_tactil = {}
+var teclado_fisico_detectado = false
+var raton_fisico_detectado = false
 var pantalla_completa = false
 var tam_ventana = TAM_POR_OMISION
 var velocidad_texto = 1
+## Dificultad (provisional): 0 Ando chill, 1 No quiero morir, 2 Normal, 3 Leyenda.
+## Por ahora solo «Ando chill» cambia algo: las otras tres se portan igual que antes.
+const DIFICULTADES = ["Ando chill", "No quiero morir", "Normal", "Leyenda"]
+var dificultad_juego = 2
+## En «Ando chill», los límites de tiempo solo corren si lo pides.
+var chill_con_tiempo = false
 ## Teclas y botones que cambiaste: acción -> lista. Lo que no esté aquí usa los de fábrica.
 var teclas_propias = {}
 var botones_propios = {}
@@ -95,9 +126,18 @@ var teclas_menu = []
 ## Mapas propios: el que se está jugando, de dónde viene ("historia", "suelto" o "editor")
 ## y los que faltan antes del siguiente capítulo.
 var mapa_datos = {}
+var mapa_raiz = {}
+var room_actual = "principal"
+var estados_rooms = {}
+var variables_room = {}
+var spawn_pendiente = {}
 ## La computadora que el editor mandó a probar al laboratorio.
 var compu_prueba = {}
 var mapa_origen = "suelto"
+## El archivo del mapa que se juega desde la lista de Mapas (para abrirlo en el editor).
+var mapa_ruta = ""
+## Opción de la pausa: en los mapas propios el mouse se ve siempre, salvo que la prendas.
+var ocultar_raton = false
 var mapas_pendientes = []
 ## Casetas: los mapas de afuera mientras estás dentro de una [{"mapa", "estado", "puerta"}].
 var pila = []
@@ -115,6 +155,8 @@ var editor_abrir = ""
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().node_added.connect(_sin_raton)
+	Input.joy_connection_changed.connect(_al_cambiar_mando)
+	layout_tactil = _normalizar_layout_tactil({})
 	_crear_controles()
 	cargar()
 	aplicar_tactil()
@@ -132,9 +174,7 @@ func _crear_controles():
 	_accion("ui_down", [], [JOY_BUTTON_DPAD_DOWN])
 	_accion("ui_left", [], [JOY_BUTTON_DPAD_LEFT])
 	_accion("ui_right", [], [JOY_BUTTON_DPAD_RIGHT])
-	for par in [["ui_accept", KEY_E], ["ui_accept", KEY_J], ["ui_cancel", KEY_F],
-			["ui_cancel", KEY_K], ["ui_cancel", KEY_B], ["ui_cancel", KEY_BACKSPACE],
-			["ui_up", KEY_W], ["ui_down", KEY_S], ["ui_left", KEY_A], ["ui_right", KEY_D]]:
+	for par in [["ui_accept", KEY_C], ["ui_cancel", KEY_X], ["ui_cancel", KEY_BACKSPACE]]:
 		var ev = InputEventKey.new()
 		ev.device = -1
 		ev.physical_keycode = par[1]
@@ -282,11 +322,47 @@ func _accion(nombre, teclas, botones, eje = -1, sentido = 0.0):
 		InputMap.action_add_event(nombre, jm)
 
 
-## La pantalla actual decide si hay mouse: solo el editor de mapas lo usa.
+## ¿Se está jugando un mapa propio (de la lista de Mapas o probado desde el editor)?
+func es_mapa_propio() -> bool:
+	return pantalla == "mapa" and (mapa_origen == "editor" or mapa_origen == "suelto")
+
+
+## ¿El mouse se usa de verdad en esta pantalla? Sí en el editor, en la lista de Mapas y en
+## los mapas propios (salvo "Ocultar mouse"). No en el menú principal ni en la historia.
+func raton_libre() -> bool:
+	if pantalla == "editor" or pantalla == "mapas":
+		return true
+	return es_mapa_propio() and not ocultar_raton
+
+
+func raton_activo() -> bool:
+	return tactil or raton_libre() or raton_fisico_detectado
+
+
+func aplicar_raton():
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if raton_activo() else Input.MOUSE_MODE_HIDDEN
+
+
+## ¿Desde el mapa que se juega se puede abrir el editor?
+func puede_ir_al_editor() -> bool:
+	if not Formato.editor_visible() or pantalla != "mapa":
+		return false
+	return mapa_origen == "editor" or (mapa_origen == "suelto" and mapa_ruta != "")
+
+
+## Abre el editor con el mapa que se juega (si se probó desde el editor, regresa a como estaba).
+func ir_al_editor():
+	if mapa_origen != "editor":
+		editor_estado = {}
+		editor_abrir = mapa_ruta
+	ir_a.emit("editor")
+
+
+## La pantalla actual decide si hay mouse: el editor, la lista de Mapas y los mapas propios.
 func usar_pantalla(id):
 	pantalla = id
 	var editor = id == "editor"
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if (editor or tactil) else Input.MOUSE_MODE_HIDDEN
+	aplicar_raton()
 	for par in teclas_menu:
 		var puesta = InputMap.action_has_event(par[0], par[1])
 		if editor and puesta:
@@ -301,25 +377,36 @@ func _input(event):
 		alternar_pantalla_completa()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+	if event is InputEventScreenTouch and event.pressed:
+		_tactil_por_uso(true)
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
 		con_mando = true
+		_tactil_por_uso(false)
 	elif event is InputEventKey:
 		con_mando = false
-	elif event is InputEventMouse and pantalla != "editor" and not tactil and event.device != DEDO_EMULADO:
-		# El mouse no hace nada en el juego (salvo con controles táctiles: ahí es un dedo).
-		# Los toques en pantalla sí pasan.
-		get_viewport().set_input_as_handled()
+		if event.pressed and not event.echo:
+			var foco = get_viewport().gui_get_focus_owner()
+			var en_texto = foco is LineEdit or foco is TextEdit or foco is CodeEdit
+			if not en_texto and event.keycode != KEY_BACK and event.keycode != KEY_UNKNOWN:
+				teclado_fisico_detectado = true
+				_tactil_por_uso(false)
+	elif event is InputEventMouse and event.device != DEDO_EMULADO:
+		if event is InputEventMouseButton or (event is InputEventMouseMotion and event.relative.length_squared() > 1.0):
+			raton_fisico_detectado = true
+		if not raton_activo():
+			# El mouse no hace nada en el juego (salvo con controles táctiles o mouse físico activo).
+			get_viewport().set_input_as_handled()
 
 
 ## Fuera del editor, los botones no se iluminan con el mouse. Godot calcula el
 ## "encima" aunque el clic se descarte, así que se apaga en cada botón: se ven
-## igual con el mouse encima y, sin pantalla táctil, ni siquiera lo detectan.
+## igual con el mouse encima y, sin pantalla táctil ni mouse físico, ni siquiera lo detectan.
 func _sin_raton(nodo: Node):
-	if not (nodo is BaseButton) or pantalla == "editor":
+	if not (nodo is BaseButton) or raton_libre():
 		return
 	nodo.add_theme_stylebox_override("hover", nodo.get_theme_stylebox("normal"))
 	nodo.add_theme_color_override("font_hover_color", nodo.get_theme_color("font_color"))
-	if not tactil:
+	if not tactil and not raton_fisico_detectado:
 		nodo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -348,6 +435,7 @@ func continuar_campana():
 	obedeciste = inicio_nivel["obedeciste"]
 	desacataste = inicio_nivel["desacataste"]
 	tiene_picotazo = inicio_nivel["picotazo"]
+	_empezar_nivel()
 	_olvidar_casetas()
 	_cargar_rapido()
 	_seguir_campana()
@@ -383,11 +471,19 @@ func _seguir_campana():
 
 
 # ------------------------------------------------------------------ mapas propios
-func abrir_mapa(datos, origen):
-	mapa_datos = datos
+func abrir_mapa(datos, origen, ruta = ""):
+	mapa_raiz = datos.duplicate(true)
+	room_actual = "principal"
+	estados_rooms = {}
+	variables_room = {}
+	spawn_pendiente = {}
+	mapa_datos = mapa_raiz
 	mapa_origen = origen
+	mapa_ruta = ruta
 	_sin_punto()
 	_olvidar_casetas()
+	_empezar_nivel()
+	inicializar_variables_room(mapa_raiz, "principal", true)
 	ir_a.emit("mapa")
 
 
@@ -396,6 +492,108 @@ func _olvidar_casetas():
 	interiores = {}
 	mochila = {}
 	llegando = false
+	estados_rooms = {}
+	variables_room = {}
+	spawn_pendiente = {}
+
+
+## Obtiene los datos de una room del mapa multiroom actual.
+func obtener_room(id: String) -> Dictionary:
+	if id == "" or id == "principal":
+		return mapa_raiz
+	return mapa_raiz.get("rooms", {}).get(id, {})
+
+
+## Inicializa las variables declaradas en un mapa o room sin pisar las ya existentes.
+func inicializar_variables_room(room_datos: Dictionary, id_room: String, incluir_mapa = false):
+	if not variables_room.has(id_room):
+		variables_room[id_room] = {}
+	var lista = room_datos.get("variables", [])
+	if not (lista is Array):
+		return
+	for item in lista:
+		if not (item is Dictionary):
+			continue
+		var nombre = str(item.get("nombre", "")).strip_edges().to_lower()
+		if nombre == "":
+			continue
+		var alcance = str(item.get("alcance", "room"))
+		var valor = item.get("valor", false)
+		if alcance == "mapa":
+			if incluir_mapa and not marcas.has(nombre):
+				_poner_var_en(marcas, nombre, valor)
+		else:
+			if not variables_room[id_room].has(nombre):
+				_poner_var_en(variables_room[id_room], nombre, valor)
+
+
+func _poner_var_en(dic: Dictionary, nombre: String, valor):
+	if valor is bool:
+		if valor:
+			dic[nombre] = true
+		else:
+			dic.erase(nombre)
+	elif valor is int or valor is float:
+		var n = int(valor)
+		if n != 0:
+			dic[nombre] = n
+		else:
+			dic.erase(nombre)
+	else:
+		var s = str(valor)
+		if s != "":
+			dic[nombre] = s
+		else:
+			dic.erase(nombre)
+
+
+## Variables disponibles en la room actual (globales del mapa + locales de la room).
+func variables_actuales() -> Dictionary:
+	var juntas = marcas.duplicate()
+	var locales = variables_room.get(room_actual, {})
+	if locales is Dictionary:
+		for k in locales:
+			juntas[k] = locales[k]
+	return juntas
+
+
+## Sincroniza cambios hechos por un diálogo/guion hacia variables locales de room o globales.
+func sincronizar_variables(evaluadas: Dictionary):
+	var locales_def = {}
+	var room_datos = obtener_room(room_actual)
+	for item in room_datos.get("variables", []):
+		if item is Dictionary and str(item.get("alcance", "room")) == "room":
+			var n = str(item.get("nombre", "")).strip_edges().to_lower()
+			if n != "":
+				locales_def[n] = true
+	if not variables_room.has(room_actual):
+		variables_room[room_actual] = {}
+	for k in locales_def:
+		if evaluadas.has(k):
+			variables_room[room_actual][k] = evaluadas[k]
+		else:
+			variables_room[room_actual].erase(k)
+	for k in evaluadas:
+		if not locales_def.has(k):
+			marcas[k] = evaluadas[k]
+	for k in marcas.keys():
+		if not locales_def.has(k) and not evaluadas.has(k):
+			marcas.erase(k)
+
+
+## Cambia de room mediante un portal, conservando mochila, variables y estado previo.
+func cruzar_portal_room(destino_id: String, spawn: Vector2i, destino_planta: int, estado_actual: Dictionary):
+	var id_limpio = destino_id if destino_id != "" else room_actual
+	var destino = obtener_room(id_limpio)
+	if destino.is_empty():
+		return
+	estados_rooms[room_actual] = estado_actual.duplicate(true)
+	room_actual = id_limpio
+	mapa_datos = destino
+	inicializar_variables_room(destino, id_limpio, false)
+	spawn_pendiente = {"x": spawn.x, "y": spawn.y, "planta": destino_planta}
+	var guardado_destino = estados_rooms.get(id_limpio, {})
+	_cruzar(guardado_destino, estado_actual)
 
 
 ## Cada caseta se identifica por las puertas que cruzaste para llegar.
@@ -443,7 +641,10 @@ func _cruzar(destino: Dictionary, vengo: Dictionary, a_donde = "mapa"):
 		punto_control["desacataste"] = desacataste
 		punto_control["picotazo"] = tiene_picotazo
 		punto_control["marcas"] = marcas.duplicate()
+		punto_control["variables_room"] = variables_room.duplicate(true)
+		punto_control["room_actual"] = room_actual
 		punto_control["visitas"] = visitas.duplicate()
+		punto_control["tiempo"] = tiempo_nivel
 	llegando = a_donde == "mapa"
 	ir_a.emit(a_donde)
 
@@ -459,9 +660,13 @@ func mapa_ganado():
 
 
 ## Probar desde el editor: nada de esto se guarda en la partida.
-func probar_mapa(datos):
+## desde: un punto de control inventado por el editor ("Probar desde aquí"): el mapa lo
+## restaura al armarse, así que se empieza en esa casilla con esas llaves y gallinas.
+func probar_mapa(datos, desde = {}):
 	en_prueba = true
 	abrir_mapa(datos, "editor")
+	if not desde.is_empty():
+		punto_control = desde.duplicate(true)
 
 
 ## A dónde lleva el botón de salir de la pausa.
@@ -478,7 +683,10 @@ func checkpoint(estado, con_sonido = true):
 	punto_control["desacataste"] = desacataste
 	punto_control["picotazo"] = tiene_picotazo
 	punto_control["marcas"] = marcas.duplicate()
+	punto_control["variables_room"] = variables_room.duplicate(true)
+	punto_control["room_actual"] = room_actual
 	punto_control["visitas"] = visitas.duplicate()
+	punto_control["tiempo"] = tiempo_nivel
 	punto_real = true
 	# Un checkpoint distinto al del último guardado rápido cuenta como avance.
 	if punto_control != rapido_ref:
@@ -492,7 +700,8 @@ func asegurar_base():
 	if punto_control.is_empty():
 		punto_control = {"obedeciste": obedeciste, "desacataste": desacataste,
 			"picotazo": tiene_picotazo, "marcas": marcas.duplicate(),
-			"visitas": visitas.duplicate()}
+			"variables_room": variables_room.duplicate(true), "room_actual": room_actual,
+			"visitas": visitas.duplicate(), "tiempo": tiempo_nivel}
 
 
 ## Parte de loss(): regresa los contadores al último checkpoint.
@@ -501,9 +710,13 @@ func restaurar_contadores():
 		obedeciste = punto_control["obedeciste"]
 		desacataste = punto_control["desacataste"]
 		tiene_picotazo = punto_control["picotazo"]
+	if punto_control.has("tiempo"):
+		tiempo_nivel = punto_control["tiempo"]
 	if punto_control.has("marcas"):
 		marcas = punto_control["marcas"].duplicate()
 		visitas = punto_control["visitas"].duplicate()
+	if punto_control.has("variables_room"):
+		variables_room = punto_control["variables_room"].duplicate(true)
 
 
 ## Se empieza un nivel desde cero: sin punto de control, marcas ni visitas.
@@ -511,12 +724,21 @@ func _sin_punto():
 	punto_control = {}
 	punto_real = false
 	marcas = {}
+	variables_room = {}
 	visitas = {}
 
 
 func _marcar_inicio():
 	inicio_nivel = {"obedeciste": obedeciste, "desacataste": desacataste,
 		"picotazo": tiene_picotazo}
+	_empezar_nivel()
+
+
+## Empieza a contarse un nivel de cero (para las palabras reservadas de las condiciones).
+func _empezar_nivel():
+	base_nivel = {"obedeciste": obedeciste, "desacataste": desacataste}
+	intentos_nivel = 0
+	tiempo_nivel = 0.0
 
 
 # ------------------------------------------------------------------ finales
@@ -636,6 +858,19 @@ func siguiente_velocidad_texto():
 	guardar_ajustes()
 
 
+func es_chill() -> bool:
+	return dificultad_juego == 0
+
+
+func nombre_dificultad() -> String:
+	return DIFICULTADES[clampi(dificultad_juego, 0, DIFICULTADES.size() - 1)]
+
+
+func siguiente_dificultad():
+	dificultad_juego = (dificultad_juego + 1) % DIFICULTADES.size()
+	guardar_ajustes()
+
+
 ## De 0 a 100% de 20 en 20, y vuelve a empezar.
 func siguiente_volumen(v) -> float:
 	var n = roundi(v * 5.0) + 1
@@ -644,8 +879,35 @@ func siguiente_volumen(v) -> float:
 	return n / 5.0
 
 
+func es_movil() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
+
+func tiene_input_fisico() -> bool:
+	return not Input.get_connected_joypads().is_empty() or teclado_fisico_detectado or raton_fisico_detectado
+
+
+func puede_desactivar_tactil() -> bool:
+	return not es_movil() or tiene_input_fisico()
+
+
+func _al_cambiar_mando(_device: int, _connected: bool):
+	if es_movil() and not tiene_input_fisico() and (tactil_modo == "no" or not tactil):
+		if tactil_modo == "no":
+			tactil_modo = "auto"
+		tactil = true
+		aplicar_raton()
+		_botones_para_tacto(get_tree().root)
+		tactil_cambio.emit()
+		guardar_ajustes()
+
+
 func aplicar_tactil():
-	if tactil_modo == "si":
+	if es_movil() and not tiene_input_fisico():
+		if tactil_modo == "no":
+			tactil_modo = "auto"
+		tactil = true
+	elif tactil_modo == "si":
 		tactil = true
 	elif tactil_modo == "no":
 		tactil = false
@@ -659,13 +921,94 @@ func texto_tactil() -> String:
 		return "Sí"
 	if tactil_modo == "no":
 		return "No"
-	return "Auto (%s)" % ("Sí" if DisplayServer.is_touchscreen_available() else "No")
+	return "Auto (%s)" % ("Sí" if tactil else "No")
 
 
-func siguiente_tactil():
-	tactil_modo = {"auto": "si", "si": "no", "no": "auto"}[tactil_modo]
+## En Auto los controles táctiles aparecen con el primer toque (aunque el sistema haya dicho
+## que no hay pantalla táctil: pasa en navegadores y en algunas laptops) y se esconden si
+## después usas el teclado o un mando. En móvil sin mando ni teclado/mouse físico nunca se esconden.
+func _tactil_por_uso(valor: bool):
+	if tactil_modo != "auto" or tactil == valor:
+		return
+	if not valor and es_movil() and not tiene_input_fisico():
+		return
+	tactil = valor
+	aplicar_raton()
+	_botones_para_tacto(get_tree().root)
+	tactil_cambio.emit()
+
+
+## Los botones que ya estaban puestos se vuelven tocables (o dejan de serlo), como los
+## deja _sin_raton al crearse.
+func _botones_para_tacto(nodo: Node):
+	if nodo is BaseButton and not raton_libre():
+		nodo.mouse_filter = Control.MOUSE_FILTER_STOP if (tactil or raton_fisico_detectado) else Control.MOUSE_FILTER_IGNORE
+	for hijo in nodo.get_children():
+		_botones_para_tacto(hijo)
+
+
+## Cambia el modo táctil. Regresa "" si se aplicó, o un mensaje si en móvil está bloqueado.
+func siguiente_tactil() -> String:
+	var siguiente = {"auto": "si", "si": "no", "no": "auto"}[tactil_modo]
+	if siguiente == "no" and not puede_desactivar_tactil():
+		tactil_modo = "auto"
+		aplicar_tactil()
+		guardar_ajustes()
+		return "Bloqueado en móvil: conecta un mando o teclado/mouse físico para desactivar los controles táctiles."
+	tactil_modo = siguiente
 	aplicar_tactil()
 	guardar_ajustes()
+	return ""
+
+
+# ------------------------------------------------------------------ layout táctil custom
+func _normalizar_layout_tactil(crudo) -> Dictionary:
+	var limpio = {}
+	for id in LAYOUT_TACTIL_DEFECTO:
+		var def = LAYOUT_TACTIL_DEFECTO[id]
+		var src = crudo.get(id, {}) if crudo is Dictionary else {}
+		if not (src is Dictionary):
+			src = {}
+		var pos = src.get("pos", def["pos"])
+		var px = float(def["pos"][0])
+		var py = float(def["pos"][1])
+		if pos is Array and pos.size() >= 2:
+			px = clampf(float(pos[0]), 0.04, 0.96)
+			py = clampf(float(pos[1]), 0.06, 0.94)
+		elif pos is Vector2:
+			px = clampf(pos.x, 0.04, 0.96)
+			py = clampf(pos.y, 0.06, 0.94)
+		var escala = clampf(float(src.get("escala", def["escala"])), 0.5, 2.0)
+		var opacidad = clampf(float(src.get("opacidad", def["opacidad"])), 0.2, 1.0)
+		limpio[id] = {"pos": [px, py], "escala": escala, "opacidad": opacidad}
+	return limpio
+
+
+func obtener_layout_control(id: String) -> Dictionary:
+	if not layout_tactil.has(id):
+		layout_tactil = _normalizar_layout_tactil(layout_tactil)
+	return layout_tactil.get(id, LAYOUT_TACTIL_DEFECTO.get(id, {"pos": [0.5, 0.5], "escala": 1.0, "opacidad": 0.85}))
+
+
+func establecer_layout_tactil(nuevo: Dictionary):
+	layout_tactil = _normalizar_layout_tactil(nuevo)
+	guardar_ajustes()
+	layout_tactil_cambio.emit()
+
+
+func restablecer_layout_tactil():
+	layout_tactil = _normalizar_layout_tactil({})
+	guardar_ajustes()
+	layout_tactil_cambio.emit()
+
+
+func cargar_layout_tactil():
+	var cfg = ConfigFile.new()
+	if cfg.load(RUTA_GUARDADO) == OK:
+		layout_tactil = _normalizar_layout_tactil(cfg.get_value("kiu", "layout_tactil", {}))
+	else:
+		layout_tactil = _normalizar_layout_tactil({})
+	layout_tactil_cambio.emit()
 
 
 # ------------------------------------------------------------------ guardado rápido
@@ -736,11 +1079,15 @@ func _poner_ajustes(cfg: ConfigFile):
 	cfg.set_value("kiu", "musica", volumen_musica)
 	cfg.set_value("kiu", "sfx", volumen_sfx)
 	cfg.set_value("kiu", "tactil", tactil_modo)
+	cfg.set_value("kiu", "ocultar_raton", ocultar_raton)
 	cfg.set_value("kiu", "pantalla_completa", pantalla_completa)
 	cfg.set_value("kiu", "ventana", tam_ventana)
 	cfg.set_value("kiu", "texto", velocidad_texto)
+	cfg.set_value("kiu", "dificultad", dificultad_juego)
+	cfg.set_value("kiu", "chill_tiempo", chill_con_tiempo)
 	cfg.set_value("kiu", "teclas", teclas_propias)
 	cfg.set_value("kiu", "botones", botones_propios)
+	cfg.set_value("kiu", "layout_tactil", layout_tactil)
 
 
 ## Guarda solo los ajustes (sirve también en pruebas, sin tocar la partida).
@@ -805,11 +1152,15 @@ func cargar():
 	tactil_modo = str(cfg.get_value("kiu", "tactil", "auto"))
 	if not ["auto", "si", "no"].has(tactil_modo):
 		tactil_modo = "auto"
+	ocultar_raton = bool(cfg.get_value("kiu", "ocultar_raton", false))
 	pantalla_completa = bool(cfg.get_value("kiu", "pantalla_completa", false))
 	tam_ventana = clampi(int(cfg.get_value("kiu", "ventana", TAM_POR_OMISION)), 0, TAMANOS_VENTANA.size() - 1)
 	velocidad_texto = clampi(int(cfg.get_value("kiu", "texto", 1)), 0, VELOCIDADES_TEXTO.size() - 1)
+	dificultad_juego = clampi(int(cfg.get_value("kiu", "dificultad", 2)), 0, DIFICULTADES.size() - 1)
+	chill_con_tiempo = bool(cfg.get_value("kiu", "chill_tiempo", false))
 	teclas_propias = _limpiar_propios(cfg.get_value("kiu", "teclas", {}), CONTROLES.keys())
 	botones_propios = _limpiar_propios(cfg.get_value("kiu", "botones", {}), BOTONES_CAMBIABLES)
+	layout_tactil = _normalizar_layout_tactil(cfg.get_value("kiu", "layout_tactil", {}))
 	rapido = cfg.get_value("kiu", "rapido", {})
 	if not (rapido is Dictionary):
 		rapido = {}

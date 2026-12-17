@@ -3,8 +3,13 @@
 Cada archivo `.json` de esta carpeta es un mapa. Lo normal es hacerlos con el editor
 (menú **Mapas > Editor de mapas**). Esto es por si quieres revisarlos o editarlos a mano.
 
-`prueba_de_piezas.json`, `prueba_2d.json`, `prueba_preguntas.json` y `prueba_ramas.json` son solo para
-probar que todo funciona. Bórralos cuando ya no los ocupes.
+`prueba_de_piezas.json`, `prueba_2d.json`, `prueba_preguntas.json`, `prueba_ramas.json`, `prueba_variables.json` y
+`prueba_condiciones.json` son solo para probar que todo funciona. Bórralos cuando ya no los ocupes. En
+`prueba_variables.json` los tres diálogos (taquera, patada y llavero) son los de tu GDD; lo demás es relleno mío.
+`prueba_condiciones.json` (0.11.1) trae como condición de la salida tus cinco ejemplos de sintaxis.
+
+`orden.txt` (aparece cuando mueves un mapa en la lista de Mapas con las flechas) guarda el orden de la lista:
+un nombre de archivo por renglón. Si lo borras, vuelven a salir por nombre.
 
 La subcarpeta `historia/` aparece cuando diseñas una caseta de la historia en el editor.
 
@@ -23,6 +28,10 @@ La subcarpeta `historia/` aparece cuando diseñas una caseta de la historia en e
 | `objetivo` | Texto en pantalla (vacío = uno automático) |
 | `intro` | Diálogo al empezar; cada renglón es un cuadro, como `Nombre: texto`. Acepta guiones |
 | `salida` | Gallinas que pide la salida (`-1` = todas). Cuentan también las de adentro de las casetas |
+| `salida_si` | Solo `sala`: condiciones que además pide la salida, con la misma forma que `? ...`; por ejemplo `taco && hablar_1 && hablar_3` o `GALLINAS >= 3 && OBEDIENCIA <= 0` (ver **Condiciones con sintaxis de código**). Puede llevar varios renglones: todos deben cumplirse. Vacío = no pide nada más. No cuenta dentro de las casetas |
+| `salida_pista` | Lo que dice la pantalla si pisas la salida y todavía falta algo (vacío = un aviso de fábrica) |
+| `lugar` | `estado.ciudad.lugar` (todavía no se usa en el juego; el editor avisa si no tiene tres partes) |
+| `region` | La región, texto libre (todavía no se usa en el juego) |
 | `ordenes` | `true` para que salgan órdenes |
 | `momento` | Dónde entra en la historia (vacío = solo en Mapas) |
 | `plantas` | Solo `sala`: los pisos de arriba, en orden. Cada uno con `filas`, `datos` y `piso`. Hasta 4 (5 pisos en total) |
@@ -119,7 +128,10 @@ plática se corta sola (como `-> cortar`) para que nadie se quede atorado.
 | `? salsa -> nombre` | Si se cumple, brinca |
 | `? llave y no pagado` | Con `y` deben cumplirse todas |
 
-Además de tus marcas se puede revisar:
+Desde la 0.11.1 las condiciones también se pueden escribir como código (`? LLAVES >= 1 && !pagado`); lo de abajo se
+sigue entendiendo, pero las palabras del juego en minúsculas dan un aviso. Está explicado en la siguiente sección.
+
+Además de tus marcas se puede revisar (forma de antes):
 
 | Condición | Se cumple si |
 |---|---|
@@ -141,6 +153,124 @@ Además de tus marcas se puede revisar:
     Otra vez tú.
 ? si no
     Buenas.
+```
+
+### Condiciones con sintaxis de código (0.11.1)
+
+Valen en los mismos tres lugares que la forma de antes: el campo **La salida también pide** (`salida_si`), un `? ...` y una
+opción `> texto ? ...`.
+
+```
+hablar_con_taquera && besar_la_prota
+GALLINAS == 3 && DESOBEDIENCIA == 1
+DESOBEDIENCIA >= 1
+OBEDIENCIA <= 0
+besar_la_prota == True, #comentario con "#"
+(taco || burrito) && !salsa && PISO >= 2
+```
+
+| Símbolo | Significa |
+|---|---|
+| `&&` | Y: se cumplen las dos |
+| `\|\|` | O: se cumple cualquiera |
+| `!` | No. Niega **toda la comparación que sigue** hasta el siguiente `&&` o `\|\|`: `!GALLINAS == 3` es `!(GALLINAS == 3)`. Para negar un grupo, usa paréntesis: `!(a \|\| b)` |
+| `( )` | Agrupar. Sin paréntesis, `&&` pega antes que `\|\|`: `a \|\| b && c` es `a \|\| (b && c)` |
+| `== != < > <= >=` | Comparar. Un solo `=` se lee como `==` (con un aviso amarillo) |
+| `True`, `False` | Verdadero y falso (también valen `true` y `false`) |
+| `"texto"` | Texto entre comillas; se compara sin importar mayúsculas |
+| `# comentario` | Todo lo que sigue se ignora (un `#` entre comillas no cuenta) |
+
+**Reglas**
+
+- Una variable tuya sola (`taco`) pasa si es verdadera, distinta de 0 o con texto. Sin haberla puesto vale `0`, falso o vacío.
+- En **La salida también pide** puedes poner varios renglones, o separar con coma: **todos** tienen que cumplirse. El «o» va con `||`.
+- El número puede ir de cualquiera de los dos lados: `GALLINAS >= 3` o `3 <= GALLINAS`.
+- No se encadenan comparaciones: `1 <= GALLINAS <= 3` es error; escribe `1 <= GALLINAS && GALLINAS <= 3`.
+- Las palabras reservadas se escriben **en MAYÚSCULAS**; en minúsculas son error (y el editor dice cómo se escribe).
+- No se pueden usar como nombre de variable: `> GALLINAS = 3`, `> gallinas += 1` y `+ gallinas` son error.
+- Un renglón con error se ignora al jugar (para no dejar la salida cerrada para siempre), y el mapa no entra a la historia
+  mientras lo tenga.
+
+**Palabras reservadas**
+
+| Palabra | Tipo | Qué es |
+|---|---|---|
+| `GALLINAS` | número | Gallinas que van en fila contigo ahora (antes: `gallinas 3`) |
+| `GALLINAS_TOTAL` | número | Gallinas que hay en el nivel |
+| `OBEDIENCIA` | número | Órdenes acatadas **en este nivel** |
+| `DESOBEDIENCIA` | número | Órdenes desacatadas **en este nivel** |
+| `OBEDIENCIA_TOTAL`, `DESOBEDIENCIA_TOTAL` | número | Lo mismo, de toda la partida |
+| `LLAVES`, `HUEVOS` | número | Lo que traes en la mochila (antes: `llave 2`, `huevo`) |
+| `VECES` | número | Veces que ya platicaste con ese personaje; solo dentro de una plática (antes: `veces 2`) |
+| `PISO` | número | Piso en el que estás (el de abajo es 1) |
+| `INTENTOS` | número | Veces que has reintentado el nivel |
+| `TIEMPO` | número | Segundos jugados en el nivel (sin pausa ni diálogos; al reintentar regresa al del punto de control) |
+| `ESCONDIDO` | verdadero/falso | Estás dentro de un escondite |
+| `PERSEGUIDO` | verdadero/falso | Algún guardia de tu piso te está persiguiendo |
+
+- `OBEDIENCIA` y `DESOBEDIENCIA` solo cambian si el mapa tiene `"ordenes": true`; si no, valen 0 (el editor lo avisa).
+- `ESCONDIDO` y `PERSEGUIDO` se usan solos (`!ESCONDIDO`) o con `== True` / `== False`; los demás se comparan con números.
+- En los diálogos de los capítulos de la historia (que no son mapas del editor) todos estos contadores valen 0, como antes.
+
+**Cómo conviven con la forma de antes**
+
+- `taco y no salsa`, `llave 2`, `gallinas 3`, `veces 2` y `monedas >= 3` se siguen leyendo igual. Las palabras del juego en
+  minúsculas dan un aviso amarillo («ahora se escribe LLAVES»), no un error.
+- En un mismo renglón no se mezclan: `llave 2 && taco` da error y dice que escribas `LLAVES >= 2`. Renglones distintos sí.
+- Una comparación suelta de la forma de antes (`color == rojo`, `monedas >= 3`) se lee como antes: el texto sin comillas es
+  texto. En cuanto el renglón lleva `&&`, `||`, `!`, paréntesis o una palabra en MAYÚSCULAS, es la forma nueva: el texto va
+  entre comillas y un nombre sin comillas es **otra variable** (`monedas == otra && taco`).
+
+**Errores que te va a decir el editor** (en rojo, con el número de renglón)
+
+| Escribes | Dice |
+|---|---|
+| `GALLINAS == "tres"` | GALLINAS es un número; compárala con un número, como GALLINAS == 3. |
+| `taco &&` | Falta lo que va después de &&. |
+| `(a \|\| b && c` | Falta cerrar el paréntesis. |
+| `a & b` | Un solo & no sirve; para «Y» se escribe &&. |
+| `1 <= GALLINAS <= 3` | No se encadenan comparaciones; escribe 1 <= GALLINAS && GALLINAS <= 3. |
+| `llave 2 && taco` | Mezclaste la sintaxis de antes con la nueva; escribe LLAVES >= 2. |
+| `gallinas >= 2 && taco` | «gallinas» es una palabra reservada y se escribe en MAYÚSCULAS: GALLINAS. |
+| `GALINAS >= 2` | «GALINAS» no es una palabra reservada; ¿quisiste decir GALLINAS? |
+| `VECES >= 2` (en la salida) | VECES solo vale dentro de una plática; en la salida no tiene sentido. |
+
+Avisos (amarillo): un `=` suelto se lee como `==`; `GALLINAS > GALLINAS_TOTAL` nunca se cumple; pedir más gallinas o pisos de los que
+hay en el mapa; usar `OBEDIENCIA`/`DESOBEDIENCIA` en un mapa sin órdenes; y una variable que ningún diálogo pone.
+
+### Variables: números, texto y verdadero/falso
+
+Además de las marcas hay variables, que valen en todo el mapa (y se guardan con el punto de control).
+
+| Escribes | Qué hace |
+|---|---|
+| `>taco = true` | Pone la variable `taco` en verdadero (también `> taco = true`). También sirven `false`, `sí` y `no` |
+| `> monedas = 3` | Un número. Con `+=` y `-=` se suma o se resta: `> monedas += 1` |
+| `> nombre = Pepe` | Texto (con o sin comillas; se compara sin importar mayúsculas) |
+| `? taco` | Pasa si `taco` es verdadero (o un número distinto de 0, o un texto) |
+| `? monedas >= 3` | Comparar: `==`, `!=`, `<`, `>`, `<=`, `>=` (un solo `=` también vale como igual) |
+| `? taco y no salsa` | Se pueden juntar con `y`, y negar con `no`. Las marcas de siempre (`+ salsa`) son variables verdaderas |
+| `> sí, mira ? llave` | Una opción que solo sale si se cumple |
+| `? llaves >= 2` | También se pueden comparar las llaves, los huevos y las gallinas |
+
+- Dar `false`, `0` o texto vacío **borra** la variable (como `+ no salsa`).
+- El nombre es **una sola palabra**, en minúsculas, sin espacios (`hablar_1` sí). No valen `llave(s)`, `huevo(s)`, `gallina(s)`, `vez`/`veces`, `y`, `no` ni `si`, ni ninguna de las palabras reservadas de arriba, en mayúsculas o minúsculas (el editor te marca error).
+- Un renglón que empieza con `>` y tiene `palabra = algo` se lee como asignación. Si lo que quieres es una **opción** cuyo
+  texto lleva un `=`, ponle antes otra palabra o una coma (por ejemplo `> sí, mira = bien`).
+- No se escribe el valor dentro de un diálogo (todavía no hay `{taco}`).
+- La salida del mapa puede pedirlas con `salida_si` (arriba).
+
+```
+Quieres un taco?
+> sí
+    Va. Con salsa?
+    > sí
+        + salsa
+    > no
+        Va, sin salsa.
+    >taco = true
+> no -> cortar
+    Ni modo.
 ```
 
 ### Casos raros
@@ -173,6 +303,7 @@ antes. El botón **Convertir llaves a la forma nueva** lo reescribe, y Ctrl+Z lo
 | `x` | Gallina caída | `!` | Nota |
 | `r` | Huevo (revive) | `*` | Punto de control |
 | `U` | Escalera que sube | `B` | Escalera que baja |
+| `E` | Escondite | | |
 
 Tamaño: de 10 x 8 a 60 x 40.
 

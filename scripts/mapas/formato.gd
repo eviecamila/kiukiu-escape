@@ -23,11 +23,13 @@ const LIMITES = {"sala": [10, 60, 8, 40], "plataforma": [20, 80, 10, 40]}
 const FONDO_MAXIMO = 4
 ## Pisos que puede tener un mismo mapa 2.5D (el de abajo cuenta).
 const PLANTAS_MAXIMAS = 5
+## Casillas de vacío entre un piso y el siguiente, ya en el mundo del juego.
+const SEPARACION_PISOS = 32
 ## Tamaño de las casetas, en casillas: [mínimo, máximo]. El ancho siempre es non
 ## para que la puerta quede en medio. El alto es solo cómo se ve.
-const CASETA_ANCHO = [1, 5]
+const CASETA_ANCHO = [1, 11]
 const CASETA_ALTO = [3, 6]
-const CASETA_FONDO = [1, 4]
+const CASETA_FONDO = [1, 10]
 const ESCALERAS = ["U", "B"]
 ## Casillas de fondo que ocupa una escalera.
 const LARGO_ESCALERA = 2
@@ -88,8 +90,14 @@ const SALA = [
 		"ayuda": "Elige nombre, letrero de acción, diálogo, voz, entrada y qué pasa después."},
 	{"c": "!", "nombre": "Nota", "icono": "res://assets/sprites/nota_0.png", "marca": "",
 		"ayuda": "Se lee con Acción."},
+	{"c": "E", "nombre": "Escondite", "icono": "res://assets/sprites/heno.png", "marca": "ESC",
+		"ayuda": "Con Acción Kiu se mete y los guardias no lo ven; sale con Acción o B. No se puede entrar si ya te persiguen o te están viendo. [Provisional]"},
 	{"c": "*", "nombre": "Punto de control", "icono": "", "marca": "PC",
 		"ayuda": "Si te atrapan después de pisarlo, regresas ahí."},
+	{"c": "O", "nombre": "Portal / Conexión", "icono": "", "marca": "PRT",
+		"ayuda": "Conecta con otra room o punto. Elige spawn, modo (al tocar o interactuar) y condición."},
+	{"c": "Z", "nombre": "Trigger invisible", "icono": "", "marca": "TRG",
+		"ayuda": "Zona invisible que ejecuta código al tocarla (change_camera, fade_out, fade_in, teleport_player, play_cutscene)."},
 ]
 
 ## Piezas de los mapas 2D (el plataformero de la computadora).
@@ -128,6 +136,8 @@ const PLATAFORMA = [
 		"ayuda": "Hay que juntarlas todas para que la meta funcione."},
 	{"c": "G", "nombre": "Guardia", "icono": "res://assets/sprites/empleado_0.png", "marca": "",
 		"ayuda": "Camina sobre su plataforma. Tocarlo reinicia."},
+	{"c": "O", "nombre": "Portal / Conexión", "icono": "", "marca": "PRT",
+		"ayuda": "Conecta con otra room o punto. Elige spawn, modo (al tocar o interactuar) y condición."},
 ]
 
 ## Bloques sólidos de los mapas 2D: letra -> dibujo.
@@ -138,23 +148,39 @@ const BLOQUES_2D = {"#": "bloque", "R": "bloques/ladrillo", "T": "bloques/pasto"
 const NOMBRES_FONDO = {"cielo": "Cielo", "atardecer": "Atardecer", "noche": "Noche",
 	"granja": "Granja", "fabrica": "Fábrica", "laboratorio": "Laboratorio"}
 
+const ALTURA_BLOQUE = [0, 10]
+const INICIO_BLOQUE = [0, 10]
+const BLOQUES_ALTOS = ["#", "J", "H", "M", "T"]
 const OPCIONES = {
+	"#": {"altura": 1, "inicio_y": 0, "patron": ""},
+	"J": {"altura": 1, "inicio_y": 0, "patron": ""},
+	"H": {"altura": 1, "inicio_y": 0, "patron": ""},
+	"M": {"altura": 1, "inicio_y": 0, "patron": ""},
+	"T": {"altura": 1, "inicio_y": 0, "patron": ""},
 	"c": Compu.NUEVA,
 	"D": {"grupo": "A"},
 	"K": {"grupo": "A"},
-	"n": {"figura": "empleado", "quien": "", "interaccion": "", "texto": "", "voz": "",
+	"n": {"figura": "empleado", "quien": "", "interaccion": "", "texto": "", "codigo": "", "voz": "",
 		"entrada": "no", "despues": "nada", "grupo": "A"},
-	"!": {"quien": "Nota", "interaccion": "", "texto": "", "voz": ""},
-	"h": {"quien": "", "interaccion": "", "texto": "", "voz": "", "vision": 3, "actitud": "persigue",
+	"!": {"quien": "Nota", "interaccion": "", "texto": "", "codigo": "", "voz": ""},
+	"h": {"quien": "", "interaccion": "", "texto": "", "codigo": "", "voz": "", "vision": 3, "actitud": "persigue",
 		"oido": "sordo"},
-	"v": {"quien": "", "interaccion": "", "texto": "", "voz": "", "vision": 3, "actitud": "persigue",
+	"v": {"quien": "", "interaccion": "", "texto": "", "codigo": "", "voz": "", "vision": 3, "actitud": "persigue",
 		"oido": "sordo"},
-	"q": {"quien": "", "interaccion": "", "texto": "", "voz": "", "vision": 3, "actitud": "persigue",
+	"q": {"quien": "", "interaccion": "", "texto": "", "codigo": "", "voz": "", "vision": 3, "actitud": "persigue",
 		"oido": "sordo", "mira": "abajo"},
 	"C": {"interaccion": "", "dentro": {}, "ancho": 3, "alto": 4, "profundidad": 2},
 	"U": {"grupo": "A", "interaccion": ""},
 	"B": {"grupo": "A", "interaccion": ""},
+	"O": {"nombre": "", "destino_room": "", "destino_portal": "", "destino_planta": 0, "spawn_x": -1, "spawn_y": -1,
+		"activacion": "on_touch", "condicion": "", "interaccion": "", "aviso": ""},
+	"Z": {"codigo": "", "una_vez": "true"},
 }
+const ACTIVACIONES_PORTAL = [["on_touch", "Al tocar (on_touch)"],
+	["on_interact", "Botón de interacción (on_interact)"]]
+const TIPOS_VARIABLE = [["bool", "Interruptor (Sí/No)"], ["int", "Contador (Número)"],
+	["string", "Texto"]]
+const ALCANCES_VARIABLE = [["room", "Solo esta room"], ["mapa", "Todo el mapa"]]
 const GUARDIAS = ["h", "v", "q"]
 const VISION_MAXIMA = 8
 ## [valor, texto] para el editor.
@@ -178,13 +204,13 @@ const COLOR_GRUPO = {"A": Color(0.45, 1.0, 0.6), "B": Color(0.45, 0.75, 1.0),
 	"C": Color(1.0, 0.55, 0.85), "D": Color(1.0, 0.65, 0.35)}
 const FIGURAS = ["empleado", "camila", "pepe", "karen", "cientifico", "louis", "jefe", "gallina", "gallo"]
 const PISOS = ["piso_tierra", "piso_concreto", "piso_pasto"]
-const SOLIDOS = ["#", "J", "H", "M", "T", "C", "U", "B"]
+const SOLIDOS = ["#", "J", "H", "M", "T", "C", "U", "B", "E"]
 const CERRADURAS = ["L", "Q", "D", "K"]
 const AVES = ["g", "x", "Q", "K"]
 ## Lo que cuenta como "algo que pasa" y lo que cuenta como "algo que hacer".
 const INTERES = ["P", "S", "g", "x", "r", "k", "L", "Q", "D", "K", "c", "h", "v", "q", "n", "!", "*",
-	"U", "B"]
-const ACCIONES = ["g", "x", "r", "k", "Q", "K", "c", "h", "v", "q", "n", "!"]
+	"U", "B", "E", "O"]
+const ACCIONES = ["g", "x", "r", "k", "Q", "K", "c", "h", "v", "q", "n", "!", "E", "O"]
 ## [valor, texto]. -1 = todas las gallinas.
 const REQUISITOS = [[0, "Nada"], [-1, "Todas las gallinas"], [1, "Al menos 1 gallina"],
 	[2, "Al menos 2"], [3, "Al menos 3"], [5, "Al menos 5"]]
@@ -249,7 +275,7 @@ static func poner(m, x, y, c, extra = {}):
 	var fila = m["filas"][y]
 	m["filas"][y] = fila.left(x) + c + fila.substr(x + 1)
 	m["datos"].erase(clave(x, y))
-	if m["modo"] == "sala" and OPCIONES.has(c):
+	if OPCIONES.has(c) and (m["modo"] == "sala" or c == "O"):
 		var nuevas = OPCIONES[c].duplicate(true)
 		nuevas.merge(extra.duplicate(true), true)
 		m["datos"][clave(x, y)] = nuevas
@@ -338,6 +364,15 @@ static func _hueco(m, cerca_de: Vector2i) -> Vector2i:
 
 # ------------------------------------------------------------ pisos
 ## Todos los pisos, de abajo hacia arriba. El primero es el mapa mismo.
+## En qué columna del mundo del juego empieza el piso n (los pisos van uno junto a otro).
+static func x_de_planta(m, n: int) -> int:
+	var x0 = 0
+	var todas = plantas(m)
+	for i in mini(n, todas.size()):
+		x0 += columnas(todas[i]) + SEPARACION_PISOS
+	return x0
+
+
 static func plantas(m) -> Array:
 	var todas = [m]
 	todas.append_array(m.get("plantas", []))
@@ -555,8 +590,9 @@ static func nuevo(modo) -> Dictionary:
 		filas.append(".".repeat(w))
 	var m = {"version": 1, "nombre": "mi mapa 2d" if plano else "mi mapa", "modo": modo,
 		"piso": "piso_tierra", "musica": "escape.ogg", "objetivo": "", "intro": "",
-		"salida": 0, "ordenes": false, "momento": "", "jugador": "", "fondo": "", "filas": filas,
-		"datos": {}}
+		"salida": 0, "salida_si": "", "salida_pista": "", "lugar": "", "region": "",
+		"ordenes": false, "momento": "", "jugador": "", "fondo": "", "filas": filas,
+		"datos": {}, "variables": [], "cutscenes": [], "codigo": "", "camaras": []}
 	if plano:
 		m["filas"][h - 1] = "#".repeat(w)
 		poner(m, 1, h - 2, "P")
@@ -576,7 +612,8 @@ static func normalizar(crudo, fondo = 0) -> Dictionary:
 		return {}
 	var modo = "plataforma" if str(crudo.get("modo", "")) == "plataforma" else "sala"
 	var m = nuevo(modo)
-	for campo in ["nombre", "piso", "musica", "objetivo", "intro", "momento", "jugador", "fondo"]:
+	for campo in ["nombre", "piso", "musica", "objetivo", "intro", "momento", "jugador", "fondo",
+			"salida_si", "salida_pista", "lugar", "region"]:
 		if crudo.has(campo):
 			m[campo] = str(crudo[campo])
 	m["salida"] = int(crudo.get("salida", 0))
@@ -600,18 +637,176 @@ static func normalizar(crudo, fondo = 0) -> Dictionary:
 	m["datos"] = {}
 	redimensionar(m, mas_ancha, limpias.size())
 	var guardados = crudo.get("datos", {})
-	if modo == "sala" and guardados is Dictionary:
+	if guardados is Dictionary:
 		for y in renglones(m):
 			for x in columnas(m):
 				var c = letra(m, x, y)
-				if OPCIONES.has(c):
+				if OPCIONES.has(c) and (modo == "sala" or c == "O"):
 					m["datos"][clave(x, y)] = _limpiar_opciones(c, guardados.get(clave(x, y), {}), fondo)
+	if crudo.has("respaldo_piezas") and crudo["respaldo_piezas"] is Dictionary:
+		m["respaldo_piezas"] = crudo["respaldo_piezas"].duplicate(true)
+	m["variables"] = normalizar_variables(crudo.get("variables", []))
+	m["cutscenes"] = normalizar_cutscenes(crudo.get("cutscenes", []))
+	m["codigo"] = str(crudo.get("codigo", ""))
+	m["camaras"] = normalizar_camaras(crudo.get("camaras", []))
+	var rooms_crudas = crudo.get("rooms", {})
+	if rooms_crudas is Dictionary and not rooms_crudas.is_empty():
+		var limpias_rooms = {}
+		for rid in rooms_crudas:
+			var id_str = str(rid).strip_edges()
+			if id_str == "" or id_str == "principal":
+				continue
+			var r_norm = normalizar(rooms_crudas[rid], fondo)
+			if not r_norm.is_empty():
+				r_norm.erase("rooms")
+				limpias_rooms[id_str] = r_norm
+		if not limpias_rooms.is_empty():
+			m["rooms"] = limpias_rooms
 	var arriba = crudo.get("plantas", [])
 	if modo == "sala" and arriba is Array and not arriba.is_empty():
 		m["plantas"] = []
 		for cruda in arriba.slice(0, PLANTAS_MAXIMAS - 1):
 			m["plantas"].append(_normalizar_planta(cruda, m, fondo))
 	return m
+
+
+static func normalizar_variables(crudo) -> Array:
+	var lista = []
+	var vistas = {}
+	if not (crudo is Array):
+		return lista
+	for item in crudo:
+		if not (item is Dictionary):
+			continue
+		var nombre = limpiar_nombre_variable(str(item.get("nombre", "")))
+		if nombre == "" or Guion.es_reservada(nombre) or vistas.has(nombre):
+			continue
+		vistas[nombre] = true
+		var tipo = str(item.get("tipo", "bool"))
+		if not ["bool", "int", "string"].has(tipo):
+			tipo = "bool"
+		var alcance = str(item.get("alcance", "room"))
+		if not ["room", "mapa"].has(alcance):
+			alcance = "room"
+		var valor_crudo = item.get("valor", false)
+		var valor
+		if tipo == "bool":
+			valor = bool(valor_crudo)
+		elif tipo == "int":
+			valor = int(valor_crudo)
+		else:
+			valor = str(valor_crudo)
+		lista.append({"nombre": nombre, "tipo": tipo, "valor": valor, "alcance": alcance})
+	return lista
+
+
+static func limpiar_nombre_variable(texto: String) -> String:
+	var limpio = ""
+	for c in texto.strip_edges().to_lower():
+		if Guion.LETRAS_DE_NOMBRE.find(c) >= 0:
+			limpio += c
+		elif c == " " and limpio != "" and not limpio.ends_with("_"):
+			limpio += "_"
+	return limpio.trim_suffix("_")
+
+
+## Lista de rooms del mapa: [{"id", "nombre", "modo", "datos"}].
+static func lista_rooms(raiz: Dictionary) -> Array:
+	var lista = [{"id": "principal", "nombre": str(raiz.get("nombre", "Principal")),
+		"modo": str(raiz.get("modo", "sala")), "datos": raiz}]
+	var extra = raiz.get("rooms", {})
+	if extra is Dictionary:
+		var ids = extra.keys()
+		ids.sort()
+		for rid in ids:
+			var r = extra[rid]
+			if r is Dictionary:
+				lista.append({"id": str(rid), "nombre": str(r.get("nombre", rid)),
+					"modo": str(r.get("modo", "sala")), "datos": r})
+	return lista
+
+
+static func obtener_room(raiz: Dictionary, id: String) -> Dictionary:
+	if id == "" or id == "principal":
+		return raiz
+	return raiz.get("rooms", {}).get(id, {})
+
+
+static func agregar_room(raiz: Dictionary, modo_room = "sala", nombre = "") -> String:
+	if not raiz.has("rooms") or not (raiz["rooms"] is Dictionary):
+		raiz["rooms"] = {}
+	var n = 2
+	while raiz["rooms"].has("room_%d" % n):
+		n += 1
+	var rid = "room_%d" % n
+	var nueva = nuevo(modo_room)
+	nueva["nombre"] = nombre if nombre != "" else "Room %d" % n
+	nueva["musica"] = ""
+	raiz["rooms"][rid] = nueva
+	return rid
+
+
+static func quitar_room(raiz: Dictionary, id: String) -> bool:
+	if id == "" or id == "principal" or not raiz.has("rooms"):
+		return false
+	if not raiz["rooms"].has(id):
+		return false
+	raiz["rooms"].erase(id)
+	if raiz["rooms"].is_empty():
+		raiz.erase("rooms")
+	return true
+
+
+## Cambia una room entre modo 2.5D ("sala") y 2D ("plataforma") conservando los
+## datos de la room y traduciendo piezas equivalentes sin perder piezas propias de la otra vista.
+static func convertir_modo_room(room: Dictionary, nuevo_modo: String):
+	var viejo_modo = str(room.get("modo", "sala"))
+	if viejo_modo == nuevo_modo or not ["sala", "plataforma"].has(nuevo_modo):
+		return
+	var respaldo = room.get("respaldo_piezas", {})
+	if not (respaldo is Dictionary):
+		respaldo = {}
+	respaldo[viejo_modo] = {"filas": room["filas"].duplicate(), "datos": room["datos"].duplicate(true)}
+	var a_2d = {"S": "M", "H": "H", "M": "W", "T": "A", "h": "G", "v": "G", "q": "G",
+		"k": "o", "r": "o", "U": "E", "B": "E", "P": "P", "#": "#", "O": "O", ".": "."}
+	var a_25d = {"M": "S", "W": "M", "A": "T", "H": "H", "G": "h", "o": "k",
+		"E": "U", "P": "P", "#": "#", "O": "O", ".": ".", "R": "#", "T": "#", "D": "#",
+		"1": "#", "2": "#", "3": "#"}
+	var mapa_conv = a_2d if nuevo_modo == "plataforma" else a_25d
+	var nuevas_filas = []
+	var nuevos_datos = {}
+	var h = renglones(room)
+	var w = columnas(room)
+	var previo = respaldo.get(nuevo_modo, {})
+	var previo_filas = previo.get("filas", [])
+	var previo_datos = previo.get("datos", {})
+	for y in h:
+		var fila = ""
+		for x in w:
+			var orig = letra(room, x, y)
+			var dest = mapa_conv.get(orig, "")
+			if dest == "" and previo_filas is Array and y < previo_filas.size() and x < previo_filas[y].length():
+				var cand = previo_filas[y][x]
+				if (nuevo_modo == "sala" and cand != ".") or (nuevo_modo == "plataforma" and cand != "."):
+					dest = cand
+			if dest == "":
+				dest = "."
+			fila += dest
+			var k = clave(x, y)
+			if dest == "O" and room["datos"].has(k):
+				nuevos_datos[k] = room["datos"][k].duplicate(true)
+			elif OPCIONES.has(dest) and nuevo_modo == "sala":
+				if room["datos"].has(k):
+					nuevos_datos[k] = _limpiar_opciones(dest, room["datos"][k], 0)
+				elif previo_datos is Dictionary and previo_datos.has(k):
+					nuevos_datos[k] = _limpiar_opciones(dest, previo_datos[k], 0)
+				else:
+					nuevos_datos[k] = OPCIONES[dest].duplicate(true)
+		nuevas_filas.append(fila)
+	room["modo"] = nuevo_modo
+	room["filas"] = nuevas_filas
+	room["datos"] = nuevos_datos
+	room["respaldo_piezas"] = respaldo
 
 
 ## Un piso de arriba: igual que un mapa, pero sin inicio ni datos generales.
@@ -640,17 +835,34 @@ static func _limpiar_opciones(c, leidas, fondo) -> Dictionary:
 	for campo in limpias.keys():
 		if not leidas.has(campo):
 			continue
-		if campo in ["vision", "ancho", "alto", "profundidad"]:
+		if campo in ["vision", "ancho", "alto", "profundidad", "altura", "inicio_y", "destino_planta", "spawn_x", "spawn_y"]:
 			limpias[campo] = int(leidas[campo])
 		elif campo == "dentro":
 			if fondo < FONDO_MAXIMO:
 				limpias[campo] = normalizar(leidas[campo], fondo + 1)
 		else:
 			limpias[campo] = str(leidas[campo])
+	if c == "O":
+		if not _valores(ACTIVACIONES_PORTAL).has(limpias.get("activacion", "on_touch")):
+			limpias["activacion"] = "on_touch"
+		limpias["destino_planta"] = maxi(0, limpias.get("destino_planta", 0))
+		limpias["spawn_x"] = maxi(-1, limpias.get("spawn_x", -1))
+		limpias["spawn_y"] = maxi(-1, limpias.get("spawn_y", -1))
+		return limpias
 	if limpias.has("grupo") and not GRUPOS.has(limpias["grupo"]):
 		limpias["grupo"] = "A"
 	if limpias.has("figura") and not FIGURAS.has(limpias["figura"]):
 		limpias["figura"] = "empleado"
+	if limpias.has("altura"):
+		limpias["altura"] = clampi(limpias["altura"], ALTURA_BLOQUE[0], ALTURA_BLOQUE[1])
+	if limpias.has("inicio_y"):
+		limpias["inicio_y"] = clampi(limpias["inicio_y"], INICIO_BLOQUE[0], INICIO_BLOQUE[1])
+	if limpias.has("patron"):
+		var limpio_p = ""
+		for ch in str(limpias["patron"]).strip_edges():
+			if ch == "0" or ch == "1":
+				limpio_p += ch
+		limpias["patron"] = limpio_p.substr(0, 12)
 	if limpias.has("vision"):
 		limpias["vision"] = clampi(limpias["vision"], 1, VISION_MAXIMA)
 	if limpias.has("ancho"):
@@ -729,8 +941,68 @@ static func ruta_libre(nombre) -> String:
 	return ruta
 
 
-## Todos los mapas: [{"ruta", "mapa"}], en orden de nombre de archivo.
+## El orden de la lista de Mapas: un nombre de archivo por renglón.
+const ARCHIVO_ORDEN = "orden.txt"
+
+
+static func _ruta_orden() -> String:
+	return "%s/%s" % [carpeta_de_guardado(), ARCHIVO_ORDEN]
+
+
+static func leer_orden() -> Array:
+	var nombres = []
+	if FileAccess.file_exists(_ruta_orden()):
+		for linea in FileAccess.get_file_as_string(_ruta_orden()).split("\n"):
+			var nombre = linea.strip_edges()
+			if nombre != "" and not nombres.has(nombre):
+				nombres.append(nombre)
+	return nombres
+
+
+## rutas: todos los mapas, en el orden que se quiere. Solo se guardan los nombres de archivo.
+static func guardar_orden(rutas: Array) -> bool:
+	DirAccess.make_dir_recursive_absolute(_ruta_orden().get_base_dir())
+	var archivo = FileAccess.open(_ruta_orden(), FileAccess.WRITE)
+	if archivo == null:
+		return false
+	for ruta in rutas:
+		archivo.store_line(str(ruta).get_file())
+	archivo.close()
+	return true
+
+
+## Los mapas en el orden guardado; los que no estén ahí (nuevos) van al final.
+static func ordenar(lista: Array) -> Array:
+	var orden = leer_orden()
+	if orden.is_empty():
+		return lista
+	var resultado = []
+	var usadas = []
+	for nombre in orden:
+		for i in lista.size():
+			if not usadas.has(i) and lista[i]["ruta"].get_file() == nombre:
+				resultado.append(lista[i])
+				usadas.append(i)
+	for i in lista.size():
+		if not usadas.has(i):
+			resultado.append(lista[i])
+	return resultado
+
+
+## Borra el archivo de un mapa. false si no se pudo (por ejemplo, en un juego exportado).
+static func eliminar(ruta: String) -> bool:
+	if not FileAccess.file_exists(ruta):
+		return false
+	return DirAccess.remove_absolute(ruta) == OK
+
+
+## Todos los mapas: [{"ruta", "mapa"}], en el orden de la lista de Mapas.
 static func listar() -> Array:
+	var lista = _listar_por_nombre()
+	return ordenar(lista)
+
+
+static func _listar_por_nombre() -> Array:
 	var lista = []
 	for carpeta in [CARPETA_PROYECTO, CARPETA_USUARIO]:
 		if not DirAccess.dir_exists_absolute(carpeta):
@@ -792,31 +1064,118 @@ static func ruta_fondo(fondo: String) -> String:
 
 # ------------------------------------------------------------ revisión
 ## "errores": no se puede terminar (no entra a la historia). "avisos": cosas raras.
-static func revisar(m, es_interior = false) -> Dictionary:
+static func revisar(m, es_interior = false, raiz = {}) -> Dictionary:
 	var errores = []
 	var avisos = []
 	var cuenta = contar_todo(m)
-	if contar(m).get("P", 0) != 1:
+	var es_subroom = not raiz.is_empty() and m != raiz
+	if not es_subroom and contar(m).get("P", 0) != 1:
 		errores.append("Tiene que haber un inicio (y solo uno)%s." % (
 			" en el Piso 1" if plantas(m).size() > 1 else ""))
+	elif es_subroom and contar(m).get("P", 0) > 1:
+		errores.append("Solo puede haber un inicio (P) en el Piso 1 de esta room.")
 	_revisar_guion(m["intro"], "", "Al empezar. ", avisos)
+	if not es_interior:
+		_revisar_lugar(m, avisos)
 	# Las marcas valen en todo el mapa, así que se revisan desde afuera.
 	if not es_interior:
 		_revisar_marcas(m, avisos)
+	var mapa_base = raiz if not raiz.is_empty() else m
+	var tiene_multiroom = not mapa_base.get("rooms", {}).is_empty()
+	var hay_portal = cuenta.get("O", 0) > 0
+	_revisar_portales(m, mapa_base, errores, avisos)
 	if m["modo"] == "plataforma":
-		if cuenta.get("M", 0) == 0:
+		if cuenta.get("M", 0) == 0 and not (tiene_multiroom and hay_portal):
 			errores.append("Falta la meta.")
 		return {"errores": errores, "avisos": avisos}
-	if cuenta.get("S", 0) == 0:
+	if cuenta.get("S", 0) == 0 and not (tiene_multiroom and hay_portal):
 		errores.append("Falta una salida.")
+	if not es_interior:
+		_revisar_salida_si(m, errores, avisos)
 	_revisar_piezas(m, cuenta, avisos)
 	_revisar_compus(m, errores, avisos)
 	_revisar_escaleras(m, avisos)
 	_revisar_casetas(m, errores, avisos)
-	# En un interior la salida siempre regresa afuera: no se le pide camino.
-	if errores.is_empty() and not es_interior:
+	# En un interior o sub-room con portal la salida puede estar en otra room.
+	if errores.is_empty() and not es_interior and not (tiene_multiroom and hay_portal and cuenta.get("S", 0) == 0):
 		_revisar_camino(m, errores)
 	return {"errores": errores, "avisos": avisos}
+
+
+
+static func bloque_es_custom(op: Dictionary) -> bool:
+	return int(op.get("altura", 1)) != 1 or int(op.get("inicio_y", 0)) != 0 or str(op.get("patron", "")).strip_edges() != ""
+
+static func portales_de_room(m: Dictionary) -> Array:
+	var lista = []
+	if m.is_empty():
+		return lista
+	var todas = plantas(m)
+	for n in todas.size():
+		var planta = todas[n]
+		for y in renglones(planta):
+			for x in columnas(planta):
+				if letra(planta, x, y) != "O":
+					continue
+				var o = opciones_de(planta, x, y)
+				lista.append({
+					"clave": "%d:%d,%d" % [n, x, y],
+					"planta": n,
+					"x": x,
+					"y": y,
+					"nombre": str(o.get("nombre", "")).strip_edges(),
+				})
+	return lista
+
+
+static func resolver_portal_destino(dest_room: Dictionary, ref_portal: String) -> Dictionary:
+	var ref = ref_portal.strip_edges()
+	if ref == "" or dest_room.is_empty():
+		return {}
+	var lista = portales_de_room(dest_room)
+	for p in lista:
+		if p["clave"] == ref:
+			return p
+	for p in lista:
+		if p["nombre"] != "" and p["nombre"] == ref:
+			return p
+	return {}
+
+
+static func _revisar_portales(m, raiz: Dictionary, errores: Array, avisos: Array):
+	var todas = plantas(m)
+	for n in todas.size():
+		var planta = todas[n]
+		for y in renglones(planta):
+			for x in columnas(planta):
+				if letra(planta, x, y) != "O":
+					continue
+				var o = opciones_de(planta, x, y)
+				var donde = "Portal %s: " % _donde(m, n, x, y)
+				var dest_id = str(o.get("destino_room", ""))
+				var dest_room = m if dest_id == "" else obtener_room(raiz, dest_id)
+				if dest_room.is_empty():
+					errores.append(donde + "la room destino «%s» no existe." % dest_id)
+					continue
+				var ref_portal = str(o.get("destino_portal", "")).strip_edges()
+				if ref_portal != "":
+					if resolver_portal_destino(dest_room, ref_portal).is_empty():
+						avisos.append(donde + "el portal destino «%s» ya no existe en la room destino." % ref_portal)
+				else:
+					var dest_plantas = plantas(dest_room)
+					var dp = clampi(int(o.get("destino_planta", 0)), 0, dest_plantas.size() - 1)
+					var dp_datos = dest_plantas[dp]
+					var sx = int(o.get("spawn_x", -1))
+					var sy = int(o.get("spawn_y", -1))
+					if sx >= 0 and (sx >= columnas(dp_datos) or sy < 0 or sy >= renglones(dp_datos)):
+						avisos.append(donde + "el punto de aparición (%d, %d) está fuera de la room destino." % [sx + 1, sy + 1])
+					elif sx < 0 and sy < 0 and buscar(dp_datos, "P").x < 0:
+						avisos.append(donde + "la room destino no tiene inicio (P) ni spawn fijo.")
+				var cond = str(o.get("condicion", "")).strip_edges()
+				if cond != "":
+					var c = Guion.condicion(cond)
+					for falla in c["errores"]:
+						errores.append(donde + "condición inválida: " + falla)
 
 
 static func _revisar_guion(texto: String, quien: String, donde: String, avisos: Array):
@@ -825,18 +1184,68 @@ static func _revisar_guion(texto: String, quien: String, donde: String, avisos: 
 		avisos.append(donde + falla)
 
 
-static func _revisar_marcas(m, avisos: Array):
+## El lugar va como estado.ciudad.lugar (por ejemplo nayarit.tepic.cuarto).
+static func _revisar_lugar(m, avisos: Array):
+	var lugar = m.get("lugar", "").strip_edges()
+	if lugar != "" and lugar.split(".").size() != 3:
+		avisos.append("El lugar va como estado.ciudad.lugar (con dos puntos), por ejemplo nayarit.tepic.cuarto.")
+
+
+## Lo que la salida pide además de las gallinas (variables de los diálogos).
+static func _revisar_salida_si(m, errores: Array, avisos: Array):
+	var texto = m.get("salida_si", "").strip_edges()
+	if texto == "":
+		return
+	var pide = Guion.condicion(texto)
+	for falla in pide["errores"]:
+		errores.append("«La salida también pide» no se entiende: " + falla)
+	for aviso in pide["avisos"]:
+		avisos.append("«La salida también pide»: " + aviso)
 	var ponen = {}
 	var usan = {}
 	_juntar_marcas(m, ponen, usan)
+	for nombre in pide["usan"]:
+		if not ponen.has(nombre):
+			avisos.append("La salida pide «%s», pero ningún diálogo la pone: no se podría salir." % nombre)
+	if not m["ordenes"] and (pide["claves"].has("obediencia") or pide["claves"].has("desobediencia")):
+		avisos.append("La salida pide OBEDIENCIA o DESOBEDIENCIA, pero el mapa no tiene «Órdenes (obedecer o no)»: valen 0 siempre.")
+	var gallinas = contar_aves(m)
+	var pisos = plantas(m).size()
+	for uso in pide["usos"]:
+		var pide_n = uso["n"]
+		var op = uso["op"]
+		if uso["clave"] == "gallinas" and ((op == ">=" or op == "==") and pide_n > gallinas or op == ">" and pide_n >= gallinas):
+			avisos.append("La salida pide %s gallinas contigo, pero en el mapa solo hay %d: no se podría salir." % [
+				"más de %d" % pide_n if op == ">" else str(pide_n), gallinas])
+		elif uso["clave"] == "piso" and ((op == ">=" or op == "==") and pide_n > pisos or op == ">" and pide_n >= pisos):
+			avisos.append("La salida pide estar en el piso %d, pero el mapa solo tiene %d: no se podría salir." % [
+				pide_n + 1 if op == ">" else pide_n, pisos])
+
+
+static func _revisar_marcas(m, avisos: Array):
+	var ponen = {}
+	var usan = {}
+	var claves = {}
+	_juntar_marcas(m, ponen, usan, claves)
 	for marca in usan:
 		if not ponen.has(marca):
 			avisos.append("Un guion pregunta por «%s», pero ninguno la pone con «+ %s»." % [marca, marca])
+	if not m["ordenes"] and (claves.has("obediencia") or claves.has("desobediencia")):
+		avisos.append("Un guion usa OBEDIENCIA o DESOBEDIENCIA, pero el mapa no tiene «Órdenes (obedecer o no)»: valen 0 siempre.")
 
 
-## Las marcas de todos los guiones del mapa, con sus pisos y casetas.
-static func _juntar_marcas(m, ponen: Dictionary, usan: Dictionary):
-	var textos = [m["intro"]]
+## Las marcas de todos los guiones del mapa, con sus pisos, casetas, variables y rooms.
+static func _juntar_marcas(m, ponen: Dictionary, usan: Dictionary, claves = {}):
+	var textos = [m.get("intro", "")]
+	for item in m.get("variables", []):
+		if item is Dictionary:
+			var n = str(item.get("nombre", "")).strip_edges().to_lower()
+			if n != "":
+				ponen[n] = true
+	if m.get("rooms") is Dictionary:
+		for rid in m["rooms"]:
+			if m["rooms"][rid] is Dictionary:
+				_juntar_marcas(m["rooms"][rid], ponen, usan, claves)
 	if m["modo"] == "sala":
 		for planta in plantas(m):
 			for y in renglones(planta):
@@ -848,13 +1257,15 @@ static func _juntar_marcas(m, ponen: Dictionary, usan: Dictionary):
 					if o.has("texto"):
 						textos.append(o["texto"])
 					if c == "C" and not o["dentro"].is_empty():
-						_juntar_marcas(o["dentro"], ponen, usan)
+						_juntar_marcas(o["dentro"], ponen, usan, claves)
 	for texto in textos:
 		var guion = Guion.leer(texto, "x")
 		for marca in guion["ponen"]:
 			ponen[marca] = true
 		for marca in guion["usan"]:
 			usan[marca] = true
+		for palabra in guion["claves"]:
+			claves[palabra] = true
 
 
 ## "(x, y)", y de qué piso si hay más de uno.
@@ -1238,3 +1649,76 @@ static func zonas_vacias(m) -> Dictionary:
 	var pantallas = maxf(1.0, piso / float(vista.x * vista.y))
 	return {"celdas": vacias, "porcentaje": porcentaje, "cosas": acciones,
 		"por_pantalla": acciones / pantallas}
+
+static func normalizar_cutscenes(crudas) -> Array:
+	var lista = []
+	if not (crudas is Array):
+		return lista
+	for c in crudas:
+		if not (c is Dictionary):
+			continue
+		var frames = []
+		var usados = {}
+		var next_id = 1
+		var f_crudos = c.get("frames", [])
+		if f_crudos is Array:
+			for f in f_crudos:
+				if not (f is Dictionary):
+					continue
+				var fid = int(f.get("id", next_id))
+				if fid <= 0 or usados.has(fid):
+					while usados.has(next_id):
+						next_id += 1
+					fid = next_id
+				usados[fid] = true
+				next_id = maxi(next_id, fid + 1)
+				frames.append({
+					"id": fid,
+					"image": str(f.get("image", "")),
+					"text": str(f.get("text", "")),
+					"autoskip_time": maxf(0.0, float(f.get("autoskip_time", 0.0))),
+					"can_skip": bool(f.get("can_skip", true)),
+				})
+		lista.append({
+			"name": str(c.get("name", "Cutscene")),
+			"frames": frames,
+		})
+	return lista
+
+const MOVIDAS_CAMARA = [
+	["move", "Move (deslizar)"],
+	["swipe", "Swipe (rápido)"],
+	["fade", "Fade (desvanecer)"],
+	["zoom_in", "Zoom in"],
+	["zoom_out", "Zoom out"],
+]
+
+
+static func normalizar_camaras(crudas) -> Array:
+	var lista = []
+	if not (crudas is Array):
+		return lista
+	var usados = {}
+	var next_id = 1
+	for c in crudas:
+		if not (c is Dictionary):
+			continue
+		var cid = str(c.get("id", "")).strip_edges()
+		if cid == "" or usados.has(cid):
+			while usados.has("cam_%d" % next_id):
+				next_id += 1
+			cid = "cam_%d" % next_id
+			next_id += 1
+		usados[cid] = true
+		var mov = str(c.get("movida", "move")).strip_edges().to_lower()
+		if not _valores(MOVIDAS_CAMARA).has(mov):
+			mov = "move"
+		lista.append({
+			"id": cid,
+			"x": maxi(0, int(c.get("x", 0))),
+			"y": maxi(0, int(c.get("y", 0))),
+			"base": maxi(1, int(c.get("base", 8))),
+			"altura": maxi(1, int(c.get("altura", 6))),
+			"movida": mov,
+		})
+	return lista

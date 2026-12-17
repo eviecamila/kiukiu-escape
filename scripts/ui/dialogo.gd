@@ -36,12 +36,13 @@ func _ready():
 	panel = PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UI.estilo(Color(0.07, 0.05, 0.13, 0.9), UI.BORDE))
 	add_child(panel)
-	UI.anclar(panel, [0.1, 1.0, 0.9, 1.0], [0, -6, 0, -6])
+	UI.anclar(panel, [0.08, 0.97, 0.92, 0.97], [0, 0, 0, 0])
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var fila = HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 8)
 	panel.add_child(fila)
-	retrato = UI.imagen("res://assets/ui/tecla_a.png", Vector2(48, 48))
+	var lado_retrato = maxf(44.0, UI.tam_viewport(self).y * 0.13)
+	retrato = UI.imagen("res://assets/ui/tecla_a.png", Vector2(lado_retrato, lado_retrato))
 	retrato.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	retrato.visible = false
 	fila.add_child(retrato)

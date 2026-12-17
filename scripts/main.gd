@@ -22,6 +22,7 @@ const PANTALLAS = {
 	"mapa": preload("res://scripts/niveles/mapa.gd"),
 	"mapas": preload("res://scripts/pantallas/mapas.gd"),
 	"editor": preload("res://scripts/pantallas/editor.gd"),
+	"editor_controles": preload("res://scripts/pantallas/editor_controles.gd"),
 }
 
 var actual: Node = null
@@ -44,6 +45,10 @@ func _cambiar(id):
 	if actual != null:
 		remove_child(actual)
 		actual.queue_free()
+	if id != "editor":
+		get_window().content_scale_size = Vector2i(640, 360)
+	if id != "editor":
+		get_window().content_scale_size = Vector2i(640, 360)
 	Game.usar_pantalla(id)
 	actual = PANTALLAS[id].new()
 	add_child(actual)

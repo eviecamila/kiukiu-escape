@@ -24,7 +24,14 @@ var orden_lbl: Label
 var orden_barra: ProgressBar
 var dialogo
 var capa_modal: Control = null
+var fade_rect: ColorRect = null
+var fade_tween: Tween = null
 var tactil_nodo: Control = null
+var pausa_btn: Button = null
+var editor_btn: Button = null
+var inv_menu: Control = null
+var inv_botones: Array = []
+var tactil_arriba = false
 var tiempo_aviso = 0.0
 var en_derrota = false
 ## Lo que hace "Volver al punto de control" en la pausa. Vacío: el botón no sale.
@@ -38,34 +45,36 @@ func _ready():
 	add_child(raiz)
 	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	Game.tactil_cambio.connect(_tactil_cambio)
+	Game.layout_tactil_cambio.connect(_actualizar_boton_pausa)
+	raiz.resized.connect(_actualizar_layout_hud)
 	if Game.tactil:
 		tactil_nodo = Tactil.new()
 		raiz.add_child(tactil_nodo)
 
-	objetivo_lbl = UI.parrafo("", 12, UI.ACENTO)
+	objetivo_lbl = UI.parrafo("", UI.tam_texto(12), UI.ACENTO)
 	raiz.add_child(objetivo_lbl)
-	UI.anclar(objetivo_lbl, [0.0, 0.0, 0.62, 0.0], [8, 6, 0, 40])
+	UI.anclar_porcentaje(objetivo_lbl, 0.015, 0.015, 0.62, 0.12)
 
-	contador_lbl = UI.etiqueta("", 11)
+	contador_lbl = UI.etiqueta("", UI.tam_texto(11))
 	contador_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	raiz.add_child(contador_lbl)
-	UI.anclar(contador_lbl, [0.6, 0.0, 1.0, 0.0], [0, 34, -8, 70])
+	UI.anclar_porcentaje(contador_lbl, 0.58, 0.10, 0.985, 0.22)
 
 	# En pantalla táctil no hay tecla de pausa: va un botón.
 	if Game.tactil:
-		var pausa_btn = UI.boton("II", alternar_pausa, 12)
-		pausa_btn.focus_mode = Control.FOCUS_NONE
-		raiz.add_child(pausa_btn)
-		UI.anclar(pausa_btn, [1.0, 0.0, 1.0, 0.0], [-36, 4, -6, 30])
+		_poner_boton_pausa()
+	if Game.puede_ir_al_editor():
+		_poner_boton_editor()
 
 	orden_panel = PanelContainer.new()
 	orden_panel.add_theme_stylebox_override("panel", UI.estilo(Color("7a1f35"), UI.ACENTO))
 	orden_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(orden_panel)
-	UI.anclar(orden_panel, [0.3, 0.0, 0.7, 0.0], [0, 74, 0, 114])
+	UI.anclar_porcentaje(orden_panel, 0.28, 0.20, 0.72, 0.32)
 	var col = VBoxContainer.new()
 	orden_panel.add_child(col)
-	orden_lbl = UI.etiqueta("", 12)
+	orden_lbl = UI.etiqueta("", UI.tam_texto(12))
 	orden_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(orden_lbl)
 	orden_barra = ProgressBar.new()
@@ -82,28 +91,35 @@ func _ready():
 	fila_pista.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila_pista.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(fila_pista)
-	UI.anclar(fila_pista, [0.0, 1.0, 1.0, 1.0], [0, -36, 0, -4])
-	pista_icono = UI.imagen("res://assets/ui/tecla_e.png", Vector2(32, 32))
+	UI.anclar_porcentaje(fila_pista, 0.05, 0.89, 0.95, 0.985)
+	var tam_icono = maxf(28.0, UI.tam_viewport(self).y * 0.085)
+	pista_icono = UI.imagen("res://assets/ui/tecla_e.png", Vector2(tam_icono, tam_icono))
 	pista_icono.visible = false
 	fila_pista.add_child(pista_icono)
-	pista_lbl = UI.etiqueta("", 12)
+	pista_lbl = UI.etiqueta("", UI.tam_texto(12))
 	pista_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fila_pista.add_child(pista_lbl)
 
 	inventario = Inventario.new()
 	raiz.add_child(inventario)
-	UI.anclar(inventario, [0.5, 1.0, 0.5, 1.0], [-97, -34, 98, -4])
+	_actualizar_layout_hud()
 
-	aviso_lbl = UI.etiqueta("", 15, UI.ACENTO)
+	aviso_lbl = UI.etiqueta("", UI.tam_texto(15), UI.ACENTO)
 	aviso_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	raiz.add_child(aviso_lbl)
-	UI.anclar(aviso_lbl, [0.0, 0.34, 1.0, 0.34], [0, 0, 0, 30])
+	UI.anclar_porcentaje(aviso_lbl, 0.04, 0.33, 0.96, 0.43)
 
 	# Aquí se cuelgan pantallas 2D (el reloj); queda debajo del diálogo.
 	extra = Control.new()
 	extra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(extra)
 	extra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	fade_rect = ColorRect.new()
+	fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	raiz.add_child(fade_rect)
 
 	dialogo = Dialogo.new()
 	raiz.add_child(dialogo)
@@ -114,6 +130,7 @@ func _process(delta):
 		tiempo_aviso -= delta
 		if tiempo_aviso <= 0.0:
 			aviso_lbl.text = ""
+	_actualizar_menu_inventario()
 	if Input.is_action_just_pressed("kk_pausa") and not en_derrota:
 		alternar_pausa()
 	elif get_tree().paused and not en_derrota and Input.is_action_just_pressed("kk_b"):
@@ -122,9 +139,11 @@ func _process(delta):
 	var estorba = dialogo.abierto or capa_modal != null or _pantalla_encima()
 	inventario.visible = inventario.activo and not estorba
 	fila_pista.visible = not estorba
-	# Con inventario, el letrero de acción sube para no taparlo.
-	fila_pista.offset_top = -70.0 if inventario.activo else -36.0
-	fila_pista.offset_bottom = -36.0 if inventario.activo else -4.0
+	# Con inventario, el letrero de acción sube en porcentaje para no taparlo.
+	fila_pista.anchor_top = 0.78 if inventario.activo else 0.89
+	fila_pista.anchor_bottom = 0.88 if inventario.activo else 0.985
+	fila_pista.offset_top = 0.0
+	fila_pista.offset_bottom = 0.0
 
 
 ## ¿Hay una pantalla 2D (reloj o computadora) tapando el mundo?
@@ -172,8 +191,73 @@ func quitar_orden():
 	orden_panel.visible = false
 
 
+func _poner_boton_editor():
+	if editor_btn != null and is_instance_valid(editor_btn):
+		editor_btn.queue_free()
+	editor_btn = UI.boton("✎ Editor", _ir_editor_directo, 12)
+	editor_btn.focus_mode = Control.FOCUS_NONE
+	editor_btn.modulate.a = 0.88
+	raiz.add_child(editor_btn)
+	UI.anclar_porcentaje(editor_btn, 0.015, 0.095, 0.16, 0.175)
+
+
+func _ir_editor_directo():
+	get_tree().paused = false
+	Game.ir_al_editor()
+
+
+func _poner_boton_pausa():
+	if pausa_btn != null and is_instance_valid(pausa_btn):
+		pausa_btn.queue_free()
+	pausa_btn = UI.boton("II", alternar_pausa, 13)
+	pausa_btn.focus_mode = Control.FOCUS_NONE
+	raiz.add_child(pausa_btn)
+	_actualizar_boton_pausa()
+
+
+func _actualizar_layout_hud():
+	if inventario != null and is_instance_valid(inventario):
+		var inv_tam = inventario.custom_minimum_size
+		UI.anclar(inventario, [0.5, 0.985, 0.5, 0.985], [-inv_tam.x / 2.0, -inv_tam.y, inv_tam.x / 2.0, 0.0])
+	_actualizar_boton_pausa()
+
+
+func _actualizar_boton_pausa():
+	if pausa_btn == null or not is_instance_valid(pausa_btn):
+		return
+	var cfg = Game.obtener_layout_control("kk_pausa")
+	var pos = cfg.get("pos", [0.94, 0.08])
+	var escala = float(cfg.get("escala", 1.0))
+	var opacidad = float(cfg.get("opacidad", 0.85))
+	var vp = raiz.size if raiz.size.x > 10.0 else UI.tam_viewport(self)
+	var base_lado = maxf(30.0, minf(vp.x, vp.y) * 0.095) * escala
+	var ancho_b = base_lado * 1.1
+	var alto_b = base_lado
+	pausa_btn.custom_minimum_size = Vector2(ancho_b, alto_b)
+	pausa_btn.modulate.a = clampf(opacidad, 0.2, 1.0)
+	var cx = clampf(float(pos[0]), 0.04, 0.96)
+	var cy = clampf(float(pos[1]), 0.05, 0.95)
+	UI.anclar(pausa_btn, [cx, cy, cx, cy], [-ancho_b / 2.0, -alto_b / 2.0, ancho_b / 2.0, alto_b / 2.0])
+
+
+## En Auto, los controles táctiles aparecen al primer toque y se esconden con el teclado o el mando.
+func _tactil_cambio():
+	if Game.tactil and tactil_nodo == null:
+		tactil_nodo = Tactil.new()
+		raiz.add_child(tactil_nodo)
+		raiz.move_child(tactil_nodo, extra.get_index() if tactil_arriba else 0)
+		_poner_boton_pausa()
+	elif not Game.tactil and tactil_nodo != null:
+		tactil_nodo.queue_free()
+		tactil_nodo = null
+		if pausa_btn != null:
+			pausa_btn.queue_free()
+			pausa_btn = null
+
+
 ## El plataformero de la computadora necesita ver los controles táctiles encima.
 func tactil_encima(si):
+	tactil_arriba = si
 	if tactil_nodo != null:
 		raiz.move_child(tactil_nodo, extra.get_index() if si else 0)
 
@@ -210,7 +294,8 @@ func modal(titulo, detalle, botones, ayuda = [["A", "Elegir"]], foco = 0, tam_de
 	velo.color = Color(0.03, 0.02, 0.08, 0.85)
 	capa_modal.add_child(velo)
 	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var col = UI.columna(capa_modal, 320, 8)
+	var ancho_modal = roundi(UI.tam_viewport(self).x * (0.68 if Game.es_movil() else 0.54))
+	var col = UI.columna(capa_modal, ancho_modal, 8)
 	var t = UI.etiqueta(titulo, 22, UI.ACENTO)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(t)
@@ -262,6 +347,13 @@ func _quitar_modal():
 
 func derrota(motivo, texto_boton, reintentar: Callable):
 	en_derrota = true
+	if Game.es_chill():
+		# «Ando chill»: no hay pantalla de "Perdiste". Un aviso y se vuelve a intentar solo.
+		aviso("%s Sin estrés, otra vez." % motivo, 1.4)
+		await get_tree().create_timer(1.4).timeout
+		en_derrota = false
+		reintentar.call()
+		return
 	modal("Perdiste", motivo, [[texto_boton, reintentar], [_texto_salir(), _al_menu]])
 
 
@@ -293,7 +385,14 @@ func _pausa(foco = "continuar", mensaje = ""):
 	botones.append([
 		["Música: %d%%" % roundi(Game.volumen_musica * 100.0), _cambiar_volumen.bind("musica")],
 		["Efectos: %d%%" % roundi(Game.volumen_sfx * 100.0), _cambiar_volumen.bind("efectos")]])
-	botones.append([_texto_salir(), _al_menu])
+	# En los mapas propios el mouse se ve siempre (hay que poder apretar los botones).
+	var propio = Game.es_mapa_propio()
+	if propio:
+		lugar["raton"] = botones.size()
+		botones.append(["Ocultar mouse: %s" % ("sí" if Game.ocultar_raton else "no"), _alternar_raton])
+		botones.append(["Salir...", _pedir_salida])
+	else:
+		botones.append([_texto_salir(), _al_menu])
 	var detalle = Game.ayuda_controles()
 	if mensaje != "":
 		detalle = mensaje + "\n" + detalle
@@ -318,6 +417,11 @@ func _guardar_rapido():
 
 
 func _pedir_punto():
+	if Game.puede_ir_al_editor():
+		modal("¿Qué quieres hacer?", "Volver al checkpoint pierde lo que hiciste desde el último.",
+			[["Volver al checkpoint", _volver_al_punto], ["Ir al editor", _al_editor],
+				["Seguir aquí", _pausa]], [["A", "Elegir"]], 0)
+		return
 	modal("¿Volver al checkpoint?", "Pierdes lo que hiciste desde el último checkpoint.",
 		[["Sí, volver", _volver_al_punto], ["No, seguir aquí", _pausa]], [["A", "Elegir"]], 1)
 
@@ -327,6 +431,39 @@ func _volver_al_punto():
 	al_punto.call()
 
 
+## Ocultar o mostrar el mouse en los mapas propios (se guarda con los ajustes).
+func _alternar_raton():
+	Game.ocultar_raton = not Game.ocultar_raton
+	Game.aplicar_raton()
+	Game.guardar_ajustes()
+	_pausa("raton")
+
+
+## En un mapa propio, salir pregunta a dónde: depende de dónde se abrió.
+func _pedir_salida():
+	var botones = []
+	if Game.mapa_origen == "editor":
+		botones.append(["Volver al editor", _al_editor])
+	else:
+		botones.append(["Lista de mapas", _a_pantalla.bind("mapas")])
+		if Game.puede_ir_al_editor():
+			botones.append(["Abrir en el editor", _al_editor])
+	botones.append(["Menú principal", _a_pantalla.bind("menu")])
+	botones.append(["Seguir aquí", _pausa])
+	modal("¿A dónde vas?", "Lo que no hayas pasado se pierde.", botones,
+		[["A", "Elegir"]], 0)
+
+
+func _al_editor():
+	get_tree().paused = false
+	Game.ir_al_editor()
+
+
+func _a_pantalla(id):
+	get_tree().paused = false
+	Game.ir_a.emit(id)
+
+
 func _texto_salir() -> String:
 	return "Volver al editor" if Game.destino_salir() == "editor" else "Menú principal"
 
@@ -334,3 +471,98 @@ func _texto_salir() -> String:
 func _al_menu():
 	get_tree().paused = false
 	Game.ir_a.emit(Game.destino_salir())
+
+
+func _actualizar_menu_inventario():
+	if en_derrota or get_tree().paused or dialogo.abierto or capa_modal != null:
+		if inv_menu != null:
+			_cerrar_menu_inventario()
+		return
+	var holdeando = Input.is_action_pressed("kk_inv")
+	if holdeando and inv_menu == null and inventario != null and inventario.visible:
+		_abrir_menu_inventario()
+	elif not holdeando and inv_menu != null:
+		_cerrar_menu_inventario()
+	elif inv_menu != null:
+		if Input.is_action_just_pressed("kk_izq"):
+			_elegir_casilla_inv((inventario.seleccionada - 1 + inventario.CASILLAS) % inventario.CASILLAS)
+		elif Input.is_action_just_pressed("kk_der"):
+			_elegir_casilla_inv((inventario.seleccionada + 1) % inventario.CASILLAS)
+
+
+func _abrir_menu_inventario():
+	inv_menu = Control.new()
+	inv_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	raiz.add_child(inv_menu)
+	var velo = ColorRect.new()
+	velo.color = Color(0.04, 0.03, 0.10, 0.74)
+	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inv_menu.add_child(velo)
+	var col = UI.columna(inv_menu, 420, 8)
+	var tit = UI.etiqueta("Elegir del inventario (suelta Espacio para cerrar)", 14, UI.ACENTO)
+	tit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(tit)
+	var fila = HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 6)
+	col.add_child(fila)
+	inv_botones = []
+	for i in inventario.CASILLAS:
+		var nombre = "Vacío"
+		if i < inventario.cosas.size():
+			var c = inventario.cosas[i]
+			nombre = "%s (%d)" % [str(c["id"]).capitalize(), int(c["cantidad"])]
+		var b = UI.boton("%d: %s" % [i + 1, nombre], _elegir_casilla_inv.bind(i), 11)
+		b.focus_mode = Control.FOCUS_NONE
+		fila.add_child(b)
+		inv_botones.append(b)
+	_resaltar_botones_inv()
+
+
+func _elegir_casilla_inv(idx: int):
+	if inventario != null:
+		inventario.seleccionada = clampi(idx, 0, inventario.CASILLAS - 1)
+		inventario.queue_redraw()
+	_resaltar_botones_inv()
+
+
+func _resaltar_botones_inv():
+	for i in inv_botones.size():
+		var b: Button = inv_botones[i]
+		if is_instance_valid(b):
+			b.modulate = UI.ACENTO if i == inventario.seleccionada else Color.WHITE
+
+
+func _cerrar_menu_inventario():
+	if inv_menu != null and is_instance_valid(inv_menu):
+		inv_menu.queue_free()
+	inv_menu = null
+	inv_botones = []
+
+
+## Oscurece la pantalla dejando visible la caja de diálogo por encima.
+func fade_out(segundos: float = 0.5):
+	if fade_rect == null:
+		return
+	if fade_tween != null:
+		fade_tween.kill()
+	if segundos <= 0.01:
+		fade_rect.color.a = 1.0
+		return
+	fade_tween = create_tween()
+	fade_tween.tween_property(fade_rect, "color:a", 1.0, segundos)
+	await fade_tween.finished
+
+
+## Regresa la pantalla de negro a su estado normal.
+func fade_in(segundos: float = 0.5):
+	if fade_rect == null:
+		return
+	if fade_tween != null:
+		fade_tween.kill()
+	if segundos <= 0.01:
+		fade_rect.color.a = 0.0
+		return
+	fade_tween = create_tween()
+	fade_tween.tween_property(fade_rect, "color:a", 0.0, segundos)
+	await fade_tween.finished
