@@ -19,11 +19,13 @@ const CUERPO = 0.24
 var ancho = 18.0
 var largo = 12.0
 var solidos = []
+var solidos_3d = []
 var jugador = null
 var camara: Camera3D
 var camara_offset = Vector3(0, 8.5, 7.5)
 var camara_yaw: float = 0.0
 var camara_yaw_meta: float = 0.0
+var paso_giro_camara: float = 90.0
 var yaw_entrada: float = 0.0
 var camara_area_activa: Dictionary = {}
 var camara_fov_meta: float = 45.0
@@ -129,11 +131,13 @@ func _mover_jugador(delta):
 	if jugador == null:
 		return
 	if Input.is_action_just_pressed("kk_cam_der"):
-		camara_yaw_meta += 90.0
+		camara_yaw_meta += paso_giro_camara
 	elif Input.is_action_just_pressed("kk_cam_izq"):
-		camara_yaw_meta -= 90.0
+		camara_yaw_meta -= paso_giro_camara
 	var v_crudo = Input.get_vector("kk_izq", "kk_der", "kk_arriba", "kk_abajo") + Game.vector_tactil
 	v_crudo = v_crudo.limit_length(1.0)
+	# Al girar 90°, los controles cambian inmediatamente aunque sigas presionando una dirección.
+	yaw_entrada = camara_yaw_meta
 	if v_crudo.length() > 0.15:
 		var dir3 = Vector3(v_crudo.x, 0.0, v_crudo.y).rotated(Vector3.UP, deg_to_rad(yaw_entrada))
 		var v = Vector2(dir3.x, dir3.z)
@@ -142,8 +146,6 @@ func _mover_jugador(delta):
 		jugador.mirar(v.x)
 		jugador.andando = true
 	else:
-		# Solo al dejar de moverse se actualiza la orientación de los controles.
-		yaw_entrada = camara_yaw_meta
 		jugador.andando = false
 
 
@@ -190,33 +192,39 @@ func _seguir(inmediato):
 		return
 	var es_camara_fija = not camara_area_activa.is_empty()
 	camara_yaw = camara_yaw_meta if inmediato else lerpf(camara_yaw, camara_yaw_meta, 0.14)
-	var paso = posmod(roundi(camara_yaw_meta / 90.0), 4)
+	var pasos_totales = maxi(1, roundi(360.0 / maxf(1.0, paso_giro_camara)))
+	var paso = posmod(roundi(camara_yaw_meta / paso_giro_camara), pasos_totales)
 	var meta = Vector3.ZERO
 	if es_camara_fija:
-		# En cámaras custom cada giro de 90° se ancla en el centro del borde correspondiente.
 		var rx = float(camara_area_activa["x"])
 		var ry = float(camara_area_activa["y"])
 		var rb = float(camara_area_activa["base"])
 		var ra = float(camara_area_activa["altura"])
 		var cx = rx + rb * 0.5
 		var cz = ry + ra * 0.5
-		if paso == 0:
-			meta = Vector3(cx, camara_offset.y, ry + ra)
-		elif paso == 1:
-			meta = Vector3(rx + rb, camara_offset.y, cz)
-		elif paso == 2:
-			meta = Vector3(cx, camara_offset.y, ry)
+		if pasos_totales == 4:
+			# En cámaras custom 2.5D cada giro de 90° se ancla en el centro del borde correspondiente.
+			if paso == 0:
+				meta = Vector3(cx, camara_offset.y, ry + ra)
+			elif paso == 1:
+				meta = Vector3(rx + rb, camara_offset.y, cz)
+			elif paso == 2:
+				meta = Vector3(cx, camara_offset.y, ry)
+			else:
+				meta = Vector3(rx, camara_offset.y, cz)
 		else:
-			meta = Vector3(rx, camara_offset.y, cz)
+			# En hex3d orbita suavemente por los 6 ángulos de 60° alrededor del área.
+			var dir_ang = Vector3(0.0, 0.0, 1.0).rotated(Vector3.UP, deg_to_rad(float(paso) * paso_giro_camara))
+			meta = Vector3(cx + dir_ang.x * rb * 0.5, camara_offset.y, cz + dir_ang.z * ra * 0.5)
 	else:
 		var centro = jugador.position
 		if foco != null and is_instance_valid(foco):
 			centro = foco.position
-		if paso == 0:
+		if paso == 0 and paso_giro_camara >= 89.0:
 			centro = _ajustar_centro_a_bordes(centro)
 		var offset_rotado = camara_offset.rotated(Vector3.UP, deg_to_rad(camara_yaw))
 		meta = centro + offset_rotado
-		meta.y = camara_offset.y
+		meta.y = camara_offset.y + centro.y
 	# La caja de diálogo tapa lo de abajo: la vista se recorre un poco.
 	if hud.dialogo.abierto:
 		meta += Vector3(0, 0, 1.3).rotated(Vector3.UP, deg_to_rad(camara_yaw))
@@ -269,7 +277,9 @@ func caja(textura, x, z, w, d, alto = 1.0, solido = true, tinte = Color.WHITE, y
 	malla.position = Vector3(x + w / 2.0, y_base + alto / 2.0, z + d / 2.0)
 	add_child(malla)
 	if solido:
-		solidos.append(Rect2(x, z, w, d))
+		solidos_3d.append({"rect": Rect2(x, z, w, d), "min_y": float(y_base), "max_y": float(y_base + alto)})
+		if y_base <= 0.01:
+			solidos.append(Rect2(x, z, w, d))
 	return malla
 
 
@@ -282,14 +292,20 @@ func cuarto(textura_piso, w, d):
 ## El piso y las paredes de un cuarto que empieza en x0 (no cambia ancho ni largo).
 func habitacion(textura_piso, x0, w, d):
 	piso(textura_piso, x0, 0, w, d)
+	if not bool(Game.mapa_datos.get("bordes", false)):
+		return
+	# Bordes opcionales en todo el perímetro (arriba, izquierda, derecha y abajo).
 	var x = 0.0
 	while x < w:
-		caja("pared", x0 + x, -0.6, minf(2.0, w - x), 0.6, 1.6, false)
+		var seg_w = minf(2.0, w - x)
+		caja("pared", x0 + x, -0.6, seg_w, 0.6, 1.6, false)
+		caja("pared", x0 + x, d, seg_w, 0.6, 1.0, false)
 		x += 2.0
 	var z = 0.0
 	while z < d:
-		caja("pared", x0 - 0.6, z, 0.6, minf(2.0, d - z), 1.0, false)
-		caja("pared", x0 + w, z, 0.6, minf(2.0, d - z), 1.0, false)
+		var seg_d = minf(2.0, d - z)
+		caja("pared", x0 - 0.6, z, 0.6, seg_d, 1.0, false)
+		caja("pared", x0 + w, z, 0.6, seg_d, 1.0, false)
 		z += 2.0
 
 
@@ -358,14 +374,38 @@ func libre(p: Vector2, radio = 0.3) -> bool:
 	return true
 
 
+func _altura_suelo(p: Vector2, alt_actual: float, radio = 0.26) -> float:
+	var max_suelo = 0.0
+	for s in solidos_3d:
+		var r: Rect2 = s["rect"]
+		var top_y: float = s["max_y"]
+		if r.grow(radio).has_point(p) and top_y <= alt_actual + 0.25 and top_y > max_suelo:
+			max_suelo = top_y
+	return max_suelo
+
+
+func _libre_en_altura(p: Vector2, alt_actual: float, radio = 0.28) -> bool:
+	if p.x < radio or p.y < radio or p.x > ancho - radio or p.y > largo - radio:
+		return false
+	for s in solidos_3d:
+		var r: Rect2 = s["rect"]
+		var min_y: float = s["min_y"]
+		var max_y: float = s["max_y"]
+		if alt_actual < max_y - 0.14 and alt_actual + 0.85 > min_y:
+			if r.grow(radio).has_point(p):
+				return false
+	return true
+
+
 func mover(quien, avance: Vector2) -> bool:
 	var inicio = quien.punto()
 	var p = inicio
+	var usar_3d = (quien == jugador)
 	var en_x = Vector2(p.x + avance.x, p.y)
-	if libre(en_x):
+	if (_libre_en_altura(en_x, jugador_y) if usar_3d else libre(en_x)):
 		p = en_x
 	var en_y = Vector2(p.x, p.y + avance.y)
-	if libre(en_y):
+	if (_libre_en_altura(en_y, jugador_y) if usar_3d else libre(en_y)):
 		p = en_y
 	quien.colocar(p)
 	return p.distance_to(inicio) > 0.001
@@ -638,7 +678,10 @@ func ganar():
 
 
 func saltar_jugador():
-	if jugador == null or jugador_y > 0.01:
+	if jugador == null:
+		return
+	var suelo_y = _altura_suelo(jugador.punto(), jugador_y)
+	if jugador_y > suelo_y + 0.05:
 		return
 	jugador_vy = FUERZA_SALTO
 
@@ -646,15 +689,16 @@ func saltar_jugador():
 func _actualizar_salto(delta: float):
 	if jugador == null:
 		return
-	if jugador_y > 0.0 or jugador_vy > 0.0:
+	var suelo_y = _altura_suelo(jugador.punto(), jugador_y)
+	if jugador_y > suelo_y or jugador_vy > 0.0:
 		jugador_vy -= GRAVEDAD_25D * delta
 		jugador_y += jugador_vy * delta
-		if jugador_y <= 0.0:
-			jugador_y = 0.0
+		if jugador_y <= suelo_y:
+			jugador_y = suelo_y
 			jugador_vy = 0.0
 		jugador.position.y = jugador_y
 		if jugador.sombra != null:
-			jugador.sombra.position.y = 0.01 - jugador_y
+			jugador.sombra.position.y = 0.01 + (suelo_y - jugador_y)
 
 
 func _buscar_cutscene(nombre: String) -> Dictionary:

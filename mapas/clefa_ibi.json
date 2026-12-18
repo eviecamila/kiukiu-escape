@@ -12,6 +12,7 @@
 	"lugar": "",
 	"region": "",
 	"ordenes": false,
+	"bordes": false,
 	"momento": "",
 	"jugador": "",
 	"fondo": "",
@@ -28,8 +29,8 @@
 		"..#Z#...........................",
 		".n#.#.cK..O.....................",
 		"...*....................#.......",
-		".P.!...........C........#.......",
-		"........................#.......",
+		"...!...........C........#.......",
+		"...........P............#.......",
 		"................................",
 		"................................",
 		"...###.###.###.###.###.###......",
@@ -217,6 +218,7 @@
 				"lugar": "Sonora.Navojoa.echtojoa",
 				"region": "",
 				"ordenes": false,
+				"bordes": false,
 				"momento": "",
 				"jugador": "kiu",
 				"fondo": "fabrica",
@@ -245,7 +247,8 @@
 				"variables": [],
 				"cutscenes": [],
 				"codigo": "",
-				"camaras": []
+				"camaras": [],
+				"bloques_3d": []
 			},
 			"personaje": "",
 			"fondo": "",
@@ -292,41 +295,56 @@
 			"voz": "nota"
 		},
 		"15,12": {
-			"interaccion": "",
+			"interaccion": "entrar",
 			"dentro": {
 				"version": 1,
 				"nombre": "interior",
-				"modo": "sala",
-				"piso": "piso_concreto",
+				"modo": "plataforma",
+				"piso": "piso_tierra",
 				"musica": "coyeye.ogg",
-				"objetivo": "recoge esa llave y sal",
-				"intro": "Hola, Kiu\n¿Ves esa llave que está ahí?\npues júntala porfaor",
+				"objetivo": "",
+				"intro": "",
 				"salida": 0,
 				"salida_si": "",
 				"salida_pista": "",
 				"lugar": "",
 				"region": "",
 				"ordenes": false,
+				"bordes": false,
 				"momento": "",
 				"jugador": "",
 				"fondo": "",
 				"filas": [
-					"..............",
-					"..............",
-					"......k.......",
-					"..............",
-					"..............",
-					"..............",
-					"..............",
-					"......P.......",
-					"..............",
-					"......S......."
+					"E.......................",
+					"E.......................",
+					"E.......................",
+					"E..O....................",
+					"E.......................",
+					"E.......................",
+					"EWWWWWWWWWWWWWWWWWWWWWWE",
+					"E......................E",
+					"EP.....................E",
+					"TTTTTTTTTTTTTTTTTTTTTTTT"
 				],
-				"datos": {},
+				"datos": {
+					"3,3": {
+						"nombre": "",
+						"destino_room": "",
+						"destino_portal": "",
+						"destino_planta": 0,
+						"spawn_x": -1,
+						"spawn_y": -1,
+						"activacion": "on_touch",
+						"condicion": "",
+						"interaccion": "",
+						"aviso": ""
+					}
+				},
 				"variables": [],
 				"cutscenes": [],
 				"codigo": "",
-				"camaras": []
+				"camaras": [],
+				"bloques_3d": []
 			},
 			"ancho": 3,
 			"alto": 4,
@@ -474,6 +492,36 @@
 			"movida": "move"
 		}
 	],
+	"bloques_3d": [
+		{
+			"x": 11,
+			"y": 2,
+			"z": 13,
+			"tipo": "pared",
+			"rot": 0
+		},
+		{
+			"x": 12,
+			"y": 1,
+			"z": 13,
+			"tipo": "pared",
+			"rot": 0
+		},
+		{
+			"x": 13,
+			"y": 0,
+			"z": 13,
+			"tipo": "pared",
+			"rot": 0
+		},
+		{
+			"x": 10,
+			"y": 3,
+			"z": 13,
+			"tipo": "pared",
+			"rot": 0
+		}
+	],
 	"rooms": {
 		"room_2": {
 			"version": 1,
@@ -489,6 +537,7 @@
 			"lugar": "",
 			"region": "",
 			"ordenes": false,
+			"bordes": false,
 			"momento": "",
 			"jugador": "",
 			"fondo": "",
@@ -529,7 +578,8 @@
 			"variables": [],
 			"cutscenes": [],
 			"codigo": "",
-			"camaras": []
+			"camaras": [],
+			"bloques_3d": []
 		}
 	}
 }

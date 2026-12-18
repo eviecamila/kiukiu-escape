@@ -17,6 +17,7 @@ const Guionista = preload("res://scripts/pantallas/guionista.gd")
 const Historia = preload("res://scripts/mapas/historia.gd")
 const Iconos = preload("res://scripts/ui/iconos.gd")
 const EditorCutscenes = preload("res://scripts/pantallas/editor_cutscenes.gd")
+const Editor3D = preload("res://scripts/pantallas/editor_3d.gd")
 
 ## El editor usa el doble de resolución que el juego para que quepa todo.
 const BASE = Vector2i(1280, 720)
@@ -57,6 +58,9 @@ var mapa = {}
 var ver_calco = true
 var capa_camaras: bool = false
 var camara_elegida: int = -1
+var ver_3d: bool = true
+var editor_3d_nodo = null
+var boton_vista_3d: Button = null
 var boton_capa_cam: Button = null
 var ruta = ""
 ## Nombre con el que está guardado (si lo cambias, se guarda como archivo nuevo).
@@ -277,6 +281,12 @@ func _armar_interfaz():
 	lienzo.gui_input.connect(_en_lienzo)
 	lienzo.mouse_exited.connect(_salio_el_raton)
 	rodillo.add_child(lienzo)
+	editor_3d_nodo = Editor3D.new()
+	editor_3d_nodo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor_3d_nodo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	editor_3d_nodo.visible = false
+	cuerpo.add_child(editor_3d_nodo)
+	cuerpo.move_child(editor_3d_nodo, rodillo.get_index() + 1)
 	var lado = _columna_con_rollo(cuerpo, 280)
 	lado_rollo = lado.get_parent()
 	lado.add_child(_boton("Casetas de la historia", _pedir_historia))
@@ -356,6 +366,7 @@ func _cargar_en_pantalla():
 	_poner_texto_vacias()
 	_armar_paleta()
 	_armar_panel_mapa()
+	_actualizar_vista_3d()
 	_armar_panel_pieza()
 	_ajustar_lienzo()
 	_revisar()
@@ -402,6 +413,8 @@ func _elegir_brocha(c):
 	varias = []
 	_marcar_brocha()
 	_armar_panel_pieza()
+	if editor_3d_nodo != null and editor_3d_nodo.visible:
+		editor_3d_nodo.set_brocha(brocha)
 	lienzo.queue_redraw()
 
 
@@ -1459,6 +1472,16 @@ func _armar_panel_mapa():
 			_campo(panel_mapa, "Aviso en la salida si falta (opcional)", edificio.get("salida_pista", ""),
 				_escribir_mapa.bind("salida_pista"))
 		var casilla = CheckBox.new()
+		var cb_bordes = CheckBox.new()
+		cb_bordes.text = "Bordes en todo el perímetro"
+		cb_bordes.add_theme_font_size_override("font_size", LETRA - 1)
+		cb_bordes.focus_mode = Control.FOCUS_NONE
+		cb_bordes.button_pressed = bool(edificio.get("bordes", false))
+		cb_bordes.toggled.connect(func(v):
+			_recordar()
+			edificio["bordes"] = v
+			sucio = true)
+		panel_mapa.add_child(cb_bordes)
 		casilla.text = "Órdenes (obedecer o no)"
 		casilla.add_theme_font_size_override("font_size", LETRA - 1)
 		casilla.focus_mode = Control.FOCUS_NONE
@@ -2956,28 +2979,39 @@ func _ventana_abrir():
 		filas.add_child(_boton(_renglon_de_lista(entrada), _abrir.bind(entrada["ruta"])))
 	if FileAccess.file_exists(BORRADOR):
 		filas.add_child(_boton("Recuperar lo último que probaste", _abrir.bind(BORRADOR)))
-	col.add_child(_boton("Importar un mapa (archivo .json)", _importar))
-	col.add_child(_boton("Exportar el mapa que estás editando", _exportar))
+	col.add_child(_boton("Importar mapa (.kamf / .json)", _importar))
+	col.add_child(_boton("Exportar mapa (.kamf)", _exportar))
 	col.add_child(_boton("Cancelar", _cerrar_ventana))
 
 
-# ------------------------------------------------------------ exportar e importar
-## Copia el mapa completo (con sus pisos e interiores) a la carpeta Documentos.
+# ------------------------------------------------------------ exportar e importar (.kamf)
+## Abre un selector para guardar el mapa completo en formato .kamf (Kiukiu Map File).
 func _exportar():
 	_cerrar_ventana()
+	var elector = FileDialog.new()
+	elector.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	elector.access = FileDialog.ACCESS_FILESYSTEM
+	elector.use_native_dialog = true
+	elector.title = "Exportar mapa (.kamf)"
+	elector.filters = PackedStringArray(["*.kamf ; Kiukiu Map File (.kamf)"])
 	var carpeta = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
-	if carpeta == "":
-		carpeta = Formato.carpeta_de_guardado() + "/exportados"
-	var base = "%s/%s" % [carpeta, Formato.nombre_archivo(mapa_raiz["nombre"])]
-	var destino = base + ".json"
-	var numero = 2
-	while FileAccess.file_exists(destino):
-		destino = "%s_%d.json" % [base, numero]
-		numero += 1
-	if not Formato.escribir(mapa_raiz, destino):
+	if carpeta != "":
+		elector.current_dir = carpeta
+	elector.current_file = Formato.nombre_archivo(mapa_raiz["nombre"]) + Formato.EXTENSION_KAMF
+	elector.file_selected.connect(_exportar_archivo.bind(elector))
+	elector.canceled.connect(elector.queue_free)
+	add_child(elector)
+	elector.popup_centered_ratio(0.7)
+
+
+func _exportar_archivo(destino: String, elector: FileDialog):
+	elector.queue_free()
+	if not destino.to_lower().ends_with(Formato.EXTENSION_KAMF):
+		destino += Formato.EXTENSION_KAMF
+	if not Formato.exportar_kamf(mapa_raiz, destino):
 		estado.text = "No se pudo exportar a %s" % destino
 		return
-	estado.text = "Exportado a %s (con lo que llevas escrito, aunque no lo hayas guardado)." % ProjectSettings.globalize_path(destino)
+	estado.text = "Exportado en formato .kamf a %s" % ProjectSettings.globalize_path(destino)
 
 
 func _importar():
@@ -2986,8 +3020,8 @@ func _importar():
 	elector.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	elector.access = FileDialog.ACCESS_FILESYSTEM
 	elector.use_native_dialog = true
-	elector.title = "Importar un mapa"
-	elector.filters = PackedStringArray(["*.json ; Mapas de Kiu"])
+	elector.title = "Importar un mapa (.kamf / .json)"
+	elector.filters = PackedStringArray(["*.kamf,*.json ; Mapas de Kiu (.kamf / .json)"])
 	elector.file_selected.connect(_importar_archivo.bind(elector))
 	elector.canceled.connect(elector.queue_free)
 	add_child(elector)
@@ -3000,9 +3034,9 @@ func _importar_archivo(archivo: String, elector: FileDialog):
 	if not FileAccess.file_exists(archivo):
 		estado.text = "No se pudo abrir %s" % archivo
 		return
-	var otro = Formato.normalizar(JSON.parse_string(FileAccess.get_file_as_string(archivo)))
+	var otro = Formato.importar_kamf(archivo)
 	if otro.is_empty():
-		estado.text = "Ese archivo no parece un mapa de Kiu."
+		estado.text = "Ese archivo no parece un mapa de Kiu (.kamf o .json)."
 		return
 	var nombre = otro["nombre"].strip_edges()
 	if nombre == "":
@@ -3392,3 +3426,72 @@ func _dibujar_capa_camaras(w: int, h: int):
 		var pos = r.position + Vector2(6, 16)
 		lienzo.draw_string_outline(letra_fuente, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color.BLACK)
 		lienzo.draw_string(letra_fuente, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
+
+
+func _alternar_vista_3d():
+	ver_3d = not ver_3d
+	_actualizar_vista_3d()
+
+
+func _actualizar_vista_3d():
+	if editor_3d_nodo == null or rodillo == null:
+		return
+	var mostrar_3d = mapa.get("modo", "sala") != "plataforma"
+	rodillo.visible = not mostrar_3d
+	editor_3d_nodo.visible = mostrar_3d
+	if mostrar_3d:
+		editor_3d_nodo.preparar(mapa, _al_cambiar_bloques_3d, _al_poner_pieza_3d, _al_seleccionar_3d, brocha)
+
+
+func _al_seleccionar_3d(celda: Vector2i):
+	if Formato.dentro(mapa, celda.x, celda.y):
+		_seleccionar(celda)
+
+
+func _al_poner_pieza_3d(celda: Vector2i, c: String, altura_y: int = 0):
+	if not Formato.dentro(mapa, celda.x, celda.y):
+		return
+	_recordar()
+	if c == "P":
+		for y_p in Formato.renglones(mapa):
+			for x_p in Formato.columnas(mapa):
+				if Formato.letra(mapa, x_p, y_p) == "P":
+					Formato.poner(mapa, x_p, y_p, ".")
+	Formato.poner(mapa, celda.x, celda.y, c)
+	var k_p = Formato.clave(celda.x, celda.y)
+	if c == ".":
+		if mapa.has("datos") and mapa["datos"].has(k_p):
+			mapa["datos"][k_p].erase("altura_y")
+	elif altura_y > 0:
+		if not mapa.has("datos"):
+			mapa["datos"] = {}
+		if not mapa["datos"].has(k_p):
+			mapa["datos"][k_p] = {}
+		mapa["datos"][k_p]["altura_y"] = str(altura_y)
+	elif mapa.has("datos") and mapa["datos"].has(k_p):
+		mapa["datos"][k_p].erase("altura_y")
+	sucio = true
+	if c != ".":
+		_seleccionar(celda)
+	else:
+		elegida = Vector2i(-1, -1)
+		_armar_panel_pieza()
+
+
+func _al_cambiar_bloques_3d(lista: Array):
+	mapa["bloques_3d"] = Formato.normalizar_bloques_3d(lista)
+	sucio = true
+
+
+func _abrir_editor_3d():
+	ver_3d = true
+	_actualizar_vista_3d()
+
+
+func _cerrar_editor_3d(resultado):
+	_cerrar_ventana()
+	if resultado != null:
+		_recordar()
+		mapa["bloques_3d"] = Formato.normalizar_bloques_3d(resultado)
+		sucio = true
+		estado.text = "Bloques 3D guardados (%d)." % mapa["bloques_3d"].size()

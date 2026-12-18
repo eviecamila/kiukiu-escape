@@ -52,6 +52,8 @@ const SALA = [
 		"ayuda": "Obstáculo. Tapa la vista."},
 	{"c": "H", "nombre": "Heno", "icono": "res://assets/sprites/heno.png", "marca": "",
 		"ayuda": "Obstáculo. Tapa la vista."},
+	{"c": "X", "nombre": "Bloque invisible", "icono": "", "marca": "⊘",
+		"ayuda": "Bloque sólido invisible al jugar. En el editor se muestra con el símbolo ⊘."},
 	{"c": "M", "nombre": "Madera", "icono": "res://assets/sprites/madera.png", "marca": "",
 		"ayuda": "Obstáculo. Tapa la vista."},
 	{"c": "T", "nombre": "Metal", "icono": "res://assets/sprites/metal.png", "marca": "",
@@ -591,8 +593,8 @@ static func nuevo(modo) -> Dictionary:
 	var m = {"version": 1, "nombre": "mi mapa 2d" if plano else "mi mapa", "modo": modo,
 		"piso": "piso_tierra", "musica": "escape.ogg", "objetivo": "", "intro": "",
 		"salida": 0, "salida_si": "", "salida_pista": "", "lugar": "", "region": "",
-		"ordenes": false, "momento": "", "jugador": "", "fondo": "", "filas": filas,
-		"datos": {}, "variables": [], "cutscenes": [], "codigo": "", "camaras": []}
+		"ordenes": false, "bordes": false, "momento": "", "jugador": "", "fondo": "", "filas": filas,
+		"datos": {}, "variables": [], "cutscenes": [], "codigo": "", "camaras": [], "bloques_3d": []}
 	if plano:
 		m["filas"][h - 1] = "#".repeat(w)
 		poner(m, 1, h - 2, "P")
@@ -618,6 +620,7 @@ static func normalizar(crudo, fondo = 0) -> Dictionary:
 			m[campo] = str(crudo[campo])
 	m["salida"] = int(crudo.get("salida", 0))
 	m["ordenes"] = bool(crudo.get("ordenes", false))
+	m["bordes"] = bool(crudo.get("bordes", false))
 	if not PISOS.has(m["piso"]):
 		m["piso"] = PISOS[0]
 	if not JUGADORES.has(m["jugador"]):
@@ -649,6 +652,7 @@ static func normalizar(crudo, fondo = 0) -> Dictionary:
 	m["cutscenes"] = normalizar_cutscenes(crudo.get("cutscenes", []))
 	m["codigo"] = str(crudo.get("codigo", ""))
 	m["camaras"] = normalizar_camaras(crudo.get("camaras", []))
+	m["bloques_3d"] = normalizar_bloques_3d(crudo.get("bloques_3d", []))
 	var rooms_crudas = crudo.get("rooms", {})
 	if rooms_crudas is Dictionary and not rooms_crudas.is_empty():
 		var limpias_rooms = {}
@@ -1720,5 +1724,126 @@ static func normalizar_camaras(crudas) -> Array:
 			"base": maxi(1, int(c.get("base", 8))),
 			"altura": maxi(1, int(c.get("altura", 6))),
 			"movida": mov,
+		})
+	return lista
+
+
+# ------------------------------------------------------------ formato .kamf (Kiukiu Map File)
+const EXTENSION_KAMF = ".kamf"
+const VERSION_KAMF = "1"
+
+
+static func _recolectar_assets_cutscenes(m: Dictionary) -> Dictionary:
+	var assets = {}
+	var cs_list = m.get("cutscenes", [])
+	if not (cs_list is Array):
+		return assets
+	for cs in cs_list:
+		if not (cs is Dictionary):
+			continue
+		for fr in cs.get("frames", []):
+			if not (fr is Dictionary):
+				continue
+			var img_ruta = str(fr.get("image", "")).strip_edges()
+			if img_ruta == "" or assets.has(img_ruta):
+				continue
+			if FileAccess.file_exists(img_ruta):
+				var bytes = FileAccess.get_file_as_bytes(img_ruta)
+				if not bytes.is_empty():
+					assets[img_ruta] = Marshalls.raw_to_base64(bytes)
+	return assets
+
+
+static func exportar_kamf(m: Dictionary, destino: String) -> bool:
+	var ruta = destino
+	if not ruta.to_lower().ends_with(EXTENSION_KAMF):
+		ruta += EXTENSION_KAMF
+	DirAccess.make_dir_recursive_absolute(ruta.get_base_dir())
+	var paquete = {
+		"formato": "KAMF",
+		"version": VERSION_KAMF,
+		"juego": "KiuKiuEscape",
+		"mapa": m,
+		"assets": _recolectar_assets_cutscenes(m),
+	}
+	var archivo = FileAccess.open(ruta, FileAccess.WRITE)
+	if archivo == null:
+		return false
+	archivo.store_string(JSON.stringify(paquete, "\t"))
+	archivo.close()
+	return true
+
+
+static func _extraer_asset_kamf(ruta_orig: String, b64: String) -> String:
+	var bytes = Marshalls.base64_to_raw(b64)
+	if bytes.is_empty():
+		return ""
+	var nombre = ruta_orig.get_file()
+	if nombre == "":
+		return ""
+	var carpeta = "res://assets/cinematicas" if OS.has_feature("editor") else "user://cinematicas"
+	DirAccess.make_dir_recursive_absolute(carpeta)
+	var dest = "%s/%s" % [carpeta, nombre]
+	var f = FileAccess.open(dest, FileAccess.WRITE)
+	if f == null and carpeta != "user://cinematicas":
+		carpeta = "user://cinematicas"
+		DirAccess.make_dir_recursive_absolute(carpeta)
+		dest = "%s/%s" % [carpeta, nombre]
+		f = FileAccess.open(dest, FileAccess.WRITE)
+	if f == null:
+		return ""
+	f.store_buffer(bytes)
+	f.close()
+	return dest
+
+
+static func importar_kamf(archivo: String) -> Dictionary:
+	if not FileAccess.file_exists(archivo):
+		return {}
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(archivo))
+	if not (parsed is Dictionary):
+		return {}
+	var mapa_crudo = parsed
+	var mapeo_assets = {}
+	if str(parsed.get("formato", "")).to_upper() == "KAMF" and parsed.get("mapa") is Dictionary:
+		mapa_crudo = parsed["mapa"]
+		var assets = parsed.get("assets", {})
+		if assets is Dictionary:
+			for k in assets.keys():
+				var extraida = _extraer_asset_kamf(str(k), str(assets[k]))
+				if extraida != "":
+					mapeo_assets[str(k)] = extraida
+	var norm = normalizar(mapa_crudo)
+	if norm.is_empty():
+		return {}
+	if not mapeo_assets.is_empty() and norm.get("cutscenes") is Array:
+		for cs in norm["cutscenes"]:
+			if not (cs is Dictionary):
+				continue
+			for fr in cs.get("frames", []):
+				if fr is Dictionary:
+					var ir = str(fr.get("image", ""))
+					if mapeo_assets.has(ir):
+						fr["image"] = mapeo_assets[ir]
+	return norm
+
+
+static func normalizar_bloques_3d(crudos) -> Array:
+	var lista = []
+	if not (crudos is Array):
+		return lista
+	var validos = ["pared", "madera", "heno", "metal", "jaula", "invisible"]
+	for b in crudos:
+		if not (b is Dictionary):
+			continue
+		var tipo = str(b.get("tipo", "pared")).strip_edges().to_lower()
+		if not validos.has(tipo):
+			tipo = "pared"
+		lista.append({
+			"x": maxi(0, int(b.get("x", 0))),
+			"y": maxi(0, int(b.get("y", 0))),
+			"z": maxi(0, int(b.get("z", 0))),
+			"tipo": tipo,
+			"rot": int(b.get("rot", 0)) % 360,
 		})
 	return lista

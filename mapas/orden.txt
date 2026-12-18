@@ -1,3 +1,4 @@
+squaka.json
 mi_mapa_2d.json
 clefa_ibi.json
 prueba_variables.json
@@ -10,3 +11,9 @@ prueba_ramas.json
 un_beso_de_la_camila.json
 prueba_condiciones.json
 mapa_prron.json
+la_golda.json
+la_golda_putrix.json
+mi_mapa_11.json
+mi_mapa_12.json
+mi_mapa_3.json
+mi_mapa_4.json

@@ -9,8 +9,13 @@ const MEDIDAS = {"kiu0": 0.66, "kiu1": 0.66, "kiu2": 0.66, "kiu3": 0.66}
 const ESTIRAR = 1.4945
 const GLOBOS = "res://assets/ui/emotes"
 
+const CAPAS_GROSOR = 5
+const SEPARACION_GROSOR = 0.026
+
 var sprite: Sprite3D
 var sombra: MeshInstance3D
+var profundidad_3d: bool = false
+var capas_profundidad: Array = []
 var cuadros = []
 var quietos = []
 var una_vez = []
@@ -40,6 +45,7 @@ func preparar(base, escala = 1.0):
 	add_child(sprite)
 	_crear_sombra()
 	cambiar(base)
+	activar_profundidad_3d(true)
 
 
 ## Carga <base>_0, _1, ... para caminar y, si existen, <base>_quieto_0, _1, ...
@@ -56,9 +62,64 @@ func cambiar(base):
 
 
 ## El borde de abajo del dibujo queda justo en el piso.
+func activar_profundidad_3d(activa: bool = true):
+	profundidad_3d = activa
+	for c in capas_profundidad:
+		if is_instance_valid(c):
+			c.queue_free()
+	capas_profundidad.clear()
+	if not activa:
+		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		return
+	# Con profundidad real 3D el sprite usa capas en Z para verse con grosor al girar.
+	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sprite.double_sided = true
+	var mitad = int(CAPAS_GROSOR / 2)
+	for i in CAPAS_GROSOR:
+		var off = i - mitad
+		if off == 0:
+			continue
+		var capa = Sprite3D.new()
+		capa.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		capa.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		capa.shaded = false
+		capa.double_sided = true
+		capa.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		capa.position = Vector3(0.0, 0.0, float(off) * SEPARACION_GROSOR)
+		var factor = 0.86 if absi(off) == 1 else 0.74
+		capa.modulate = Color(sprite.modulate.r * factor, sprite.modulate.g * factor, sprite.modulate.b * factor, sprite.modulate.a)
+		sprite.add_child(capa)
+		capas_profundidad.append(capa)
+	_sincronizar_capas()
+
+
+func _sincronizar_capas():
+	if not profundidad_3d or sprite == null or sprite.texture == null:
+		return
+	var mitad = int(CAPAS_GROSOR / 2)
+	var idx = 0
+	for i in CAPAS_GROSOR:
+		var off = i - mitad
+		if off == 0:
+			continue
+		if idx >= capas_profundidad.size():
+			break
+		var capa: Sprite3D = capas_profundidad[idx]
+		idx += 1
+		if not is_instance_valid(capa):
+			continue
+		capa.texture = sprite.texture
+		capa.offset = sprite.offset
+		capa.pixel_size = sprite.pixel_size
+		capa.flip_h = sprite.flip_h
+		var factor = 0.86 if absi(off) == 1 else 0.74
+		capa.modulate = Color(sprite.modulate.r * factor, sprite.modulate.g * factor, sprite.modulate.b * factor, sprite.modulate.a)
+
+
 func _poner(textura: Texture2D):
 	sprite.texture = textura
 	sprite.offset = Vector2(0.0, textura.get_height() / 2.0)
+	_sincronizar_capas()
 
 
 ## Altura del personaje en el mundo.
@@ -110,10 +171,12 @@ func punto() -> Vector2:
 func mirar(direccion_x):
 	if absf(direccion_x) > 0.05:
 		sprite.flip_h = direccion_x < 0.0
+		_sincronizar_capas()
 
 
 func tenir(color: Color):
 	sprite.modulate = color
+	_sincronizar_capas()
 
 
 # ------------------------------------------------------------ gestos

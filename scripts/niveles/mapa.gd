@@ -118,6 +118,14 @@ func construir():
 	_objetivo()
 	var volviendo = Game.punto_control.has("posicion")
 	if volviendo:
+		var p_ret: Vector2 = Game.punto_control["posicion"]
+		jugador_y = _altura_suelo(p_ret, 0.5, 0.1)
+	else:
+		var h_ini_auto = _altura_suelo(inicio, maxf(jugador_y, 0.5), 0.1)
+		if h_ini_auto > jugador_y:
+			jugador_y = h_ini_auto
+	jugador.position.y = jugador_y
+	if volviendo:
 		_restaurar()
 	var vino_de_portal = not Game.spawn_pendiente.is_empty()
 	if vino_de_portal:
@@ -267,6 +275,7 @@ func _armar_pisos():
 		fondo = maxi(fondo, Formato.renglones(datos))
 	ancho = x0 - Formato.SEPARACION_PISOS
 	largo = fondo
+	paso_giro_camara = 90.0
 	for n in pisos.size():
 		var planta = pisos[n]
 		habitacion(planta["datos"]["piso"], planta["x0"], planta["ancho"], planta["largo"])
@@ -278,6 +287,19 @@ func _armar_pisos():
 		var tamanos = Formato.huellas(planta["datos"])
 		for y in planta["largo"]:
 			_armar_renglon(n, y, tamanos)
+		for b3 in planta["datos"].get("bloques_3d", []):
+			if b3 is Dictionary:
+				var bx = int(b3.get("x", 0))
+				var by = int(b3.get("y", 0))
+				var bz = int(b3.get("z", 0))
+				var bt = str(b3.get("tipo", "pared"))
+				if bt == "invisible":
+					solidos_3d.append({"rect": Rect2(planta["x0"] + bx, bz, 1.0, 1.0), "min_y": float(by), "max_y": float(by + 1)})
+					if by == 0:
+						solidos.append(Rect2(planta["x0"] + bx, bz, 1.0, 1.0))
+				else:
+					var mb3 = caja(bt, planta["x0"] + bx, bz, 1.0, 1.0, 1.0, true, Color.WHITE, float(by))
+					mb3.rotation_degrees.y = float(int(b3.get("rot", 0)))
 
 
 func _armar_renglon(n, y, tamanos):
@@ -305,9 +327,9 @@ func _armar_renglon(n, y, tamanos):
 				for i in pat_b.length():
 					if pat_b[i] == "1":
 						var nivel_y = ini_b + i
-						caja(BLOQUES[c][0], x0 + x, y, tramo, 1.0, unit_h, nivel_y == 0, Color.WHITE, float(nivel_y) * unit_h)
+						caja(BLOQUES[c][0], x0 + x, y, tramo, 1.0, unit_h, true, Color.WHITE, float(nivel_y) * unit_h)
 			elif alt_b > 0:
-				caja(BLOQUES[c][0], x0 + x, y, tramo, 1.0, unit_h * float(alt_b), ini_b == 0, Color.WHITE, float(ini_b) * unit_h)
+				caja(BLOQUES[c][0], x0 + x, y, tramo, 1.0, unit_h * float(alt_b), true, Color.WHITE, float(ini_b) * unit_h)
 		elif c != ".":
 			_armar_pieza(n, c, x, y, tamanos)
 		x += tramo
@@ -322,6 +344,7 @@ func _armar_pieza(n, c, x, y, tamanos):
 	match c:
 		"P":
 			inicio = centro
+			jugador_y = float(opciones.get("altura_y", 0))
 			zona(gx, y, 1.0, 1.0, Color(0.4, 0.6, 1.0, 0.35))
 		"S":
 			salidas.append(Rect2(gx, y, 1.0, 1.0))
@@ -392,6 +415,7 @@ func _armar_caseta(n, id, celda: Vector2i, opciones, tamanos):
 	add_child(edificio)
 	edificio.preparar(area, opciones["alto"])
 	solidos.append(area)
+	solidos_3d.append({"rect": area, "min_y": 0.0, "max_y": float(opciones["alto"])})
 	edificios.append(edificio)
 	if opciones["dentro"].is_empty():
 		return
@@ -410,6 +434,7 @@ func _armar_escalera(n, id, celda: Vector2i, sube: bool, opciones, tamanos):
 	add_child(obra)
 	obra.preparar(area, sube)
 	solidos.append(area)
+	solidos_3d.append({"rect": area, "min_y": 0.0, "max_y": 1.2})
 	var destino = {}
 	var otra = Formato.pareja(mapa, n, celda.x, celda.y)
 	if otra.x >= 0:
