@@ -1,0 +1,359 @@
+{
+	"version": 1,
+	"nombre": "SQUAKA",
+	"modo": "plataforma",
+	"piso": "piso_tierra",
+	"musica": "escape.ogg",
+	"objetivo": "",
+	"intro": "",
+	"salida": 0,
+	"salida_si": "",
+	"salida_pista": "",
+	"lugar": "",
+	"region": "",
+	"ordenes": false,
+	"bordes": false,
+	"momento": "",
+	"jugador": "",
+	"fondo": "",
+	"filas": [
+		"............................",
+		"............................",
+		"...RR..R.R.R..R.RRR..RR..RRR",
+		"..R..R.R.R.R..R.R.R.R..R.R..",
+		"..R....RRR.R..R.RRR.RG.R.RRR",
+		"..RG.R.R.R.RG.R.R...RRRR.G.R",
+		"...RR..R.R..RR..R...R..R.RRR",
+		"............................",
+		"............................",
+		"............................",
+		".P.G..G..G..G.........O.....",
+		"############################"
+	],
+	"datos": {
+		"22,10": {
+			"nombre": "1",
+			"destino_room": "room_2",
+			"destino_portal": "0:0,8",
+			"destino_planta": 0,
+			"spawn_x": 0,
+			"spawn_y": 8,
+			"activacion": "on_touch",
+			"condicion": "",
+			"interaccion": "",
+			"aviso": ""
+		}
+	},
+	"variables": [],
+	"cutscenes": [],
+	"codigo": "",
+	"camaras": [],
+	"bloques_3d": [
+		{
+			"x": 8,
+			"y": 0,
+			"z": 5,
+			"tipo": "pared",
+			"rot": 0
+		},
+		{
+			"x": 9,
+			"y": 0,
+			"z": 5,
+			"tipo": "pared",
+			"rot": 0
+		},
+		{
+			"x": 11,
+			"y": 0,
+			"z": 6,
+			"tipo": "pared",
+			"rot": 0
+		}
+	],
+	"respaldo_piezas": {
+		"plataforma": {
+			"filas": [
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				".P...................................M..",
+				"########################################"
+			],
+			"datos": {}
+		},
+		"sala": {
+			"filas": [
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				"........................................",
+				".P...................................S..",
+				"########################################"
+			],
+			"datos": {
+				"0,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"1,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"2,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"3,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"4,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"5,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"6,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"7,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"8,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"9,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"10,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"11,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"12,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"13,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"14,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"15,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"16,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"17,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"18,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"19,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"20,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"21,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"22,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"23,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"24,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"25,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"26,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"27,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"28,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"29,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"30,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"31,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"32,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"33,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"34,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"35,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"36,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"37,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"38,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				},
+				"39,9": {
+					"altura": 1.0,
+					"inicio_y": 0.0,
+					"patron": ""
+				}
+			}
+		}
+	},
+	"rooms": {
+		"room_2": {
+			"version": 1,
+			"nombre": "Room 2",
+			"modo": "plataforma",
+			"piso": "piso_tierra",
+			"musica": "",
+			"objetivo": "",
+			"intro": "",
+			"salida": 0,
+			"salida_si": "",
+			"salida_pista": "",
+			"lugar": "",
+			"region": "",
+			"ordenes": false,
+			"bordes": false,
+			"momento": "",
+			"jugador": "",
+			"fondo": "",
+			"filas": [
+				"....................",
+				"....................",
+				"..RRR.R.RRR.RRR.....",
+				"..R.R.R..R..R.R.....",
+				"..RRR.R..R..R.R.....",
+				"..R...R..R..R.R.....",
+				"..R...R..R..RRR.....",
+				"....................",
+				"O..............M....",
+				"####################"
+			],
+			"datos": {
+				"0,8": {
+					"nombre": "2",
+					"destino_room": "principal",
+					"destino_portal": "0:22,8",
+					"destino_planta": 0,
+					"spawn_x": 22,
+					"spawn_y": 8,
+					"activacion": "on_touch",
+					"condicion": "",
+					"interaccion": "",
+					"aviso": ""
+				}
+			},
+			"variables": [],
+			"cutscenes": [],
+			"codigo": "",
+			"camaras": [],
+			"bloques_3d": []
+		}
+	}
+}
