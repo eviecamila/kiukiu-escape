@@ -902,6 +902,10 @@ func _ir_a_room(id: String):
 func _agregar_room(modo_room: String):
 	_recordar()
 	var rid = Formato.agregar_room(mapa_raiz, modo_room)
+	if modo_room == "plataforma" and bool(mapa_raiz.get("pantalla_completa", false)):
+		var nueva_r = mapa_raiz["rooms"][rid]
+		nueva_r["pantalla_completa"] = true
+		Formato.redimensionar(nueva_r, maxi(Formato.columnas(nueva_r), Formato.VISTA_PLATAFORMA_FULL.x), maxi(Formato.renglones(nueva_r), Formato.VISTA_PLATAFORMA_FULL.y))
 	sucio = true
 	room_actual = rid
 	camino = []
@@ -1442,7 +1446,29 @@ func _armar_panel_mapa():
 	_numero(panel_mapa, "Ancho (casillas)", limite[0], limite[1], Formato.columnas(mapa), _cambiar_ancho)
 	_numero(panel_mapa, "Alto (casillas)", limite[2], limite[3], Formato.renglones(mapa), _cambiar_alto)
 	if plano:
-		panel_mapa.add_child(UI.parrafo("La altura crece por arriba. En pantalla caben %d renglones y la vista sigue al personaje." % Formato.VISTA["plataforma"].y, LETRA - 2))
+		var vista_2d = Formato.VISTA_PLATAFORMA_FULL if bool(edificio.get("pantalla_completa", false)) else Formato.VISTA["plataforma"]
+		panel_mapa.add_child(UI.parrafo("La altura crece por arriba. En pantalla caben %d×%d casillas y la vista sigue al personaje." % [vista_2d.x, vista_2d.y], LETRA - 2))
+		var cb_full = CheckBox.new()
+		cb_full.text = "Pantalla completa (32×18)"
+		cb_full.add_theme_font_size_override("font_size", LETRA - 1)
+		cb_full.focus_mode = Control.FOCUS_NONE
+		cb_full.button_pressed = bool(edificio.get("pantalla_completa", false))
+		cb_full.toggled.connect(func(v):
+			_recordar()
+			edificio["pantalla_completa"] = v
+			if v:
+				var w_act = Formato.columnas(mapa)
+				var h_act = Formato.renglones(mapa)
+				if w_act < Formato.VISTA_PLATAFORMA_FULL.x or h_act < Formato.VISTA_PLATAFORMA_FULL.y:
+					Formato.redimensionar(mapa, maxi(w_act, Formato.VISTA_PLATAFORMA_FULL.x), maxi(h_act, Formato.VISTA_PLATAFORMA_FULL.y))
+					_ajustar_lienzo()
+					lienzo.queue_redraw()
+				estado.text = "Mapa 2D en pantalla completa (32×18)."
+			else:
+				estado.text = "Mapa 2D en ventana normal (20×10)."
+			sucio = true
+			_armar_panel_mapa())
+		panel_mapa.add_child(cb_full)
 	var jugadores = []
 	for quien in Formato.JUGADORES:
 		var normal = "Normal (el científico)" if plano else "Normal (Kiu)"
@@ -2740,7 +2766,8 @@ func _dibujar_fondo_2d(w, h):
 		return
 	var textura = _textura(donde)
 	var medida = textura.get_size()
-	var alto = float(mini(h, Formato.VISTA["plataforma"].y) * zoom)
+	var alto_vista_2d = Formato.VISTA_PLATAFORMA_FULL.y if bool(edificio.get("pantalla_completa", false)) else Formato.VISTA["plataforma"].y
+	var alto = float(mini(h, alto_vista_2d) * zoom)
 	var ancho = alto * medida.x / medida.y
 	var abajo = float(h * zoom)
 	while abajo > 0.0:

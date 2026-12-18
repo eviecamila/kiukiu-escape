@@ -21,6 +21,8 @@ const PANTALLAS = {
 	"ruta": preload("res://scripts/niveles/ruta.gd"),
 	"mapa": preload("res://scripts/niveles/mapa.gd"),
 	"mapas": preload("res://scripts/pantallas/mapas.gd"),
+	"mapa_mexico": preload("res://scripts/pantallas/mapa_mexico.gd"),
+	"editor_chapters": preload("res://scripts/pantallas/editor_chapters.gd"),
 	"editor": preload("res://scripts/pantallas/editor.gd"),
 	"editor_controles": preload("res://scripts/pantallas/editor_controles.gd"),
 }

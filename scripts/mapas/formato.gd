@@ -18,7 +18,7 @@ const CARPETA_MUSICA = "res://assets/music"
 const EDITOR_PARA_JUGADORAS = false
 
 ## [ancho mínimo, ancho máximo, alto mínimo, alto máximo]
-const LIMITES = {"sala": [10, 60, 8, 40], "plataforma": [20, 80, 10, 40]}
+const LIMITES = {"sala": [10, 60, 8, 40], "plataforma": [20, 120, 10, 60]}
 ## Casetas dentro de casetas: hasta aquí.
 const FONDO_MAXIMO = 4
 ## Pisos que puede tener un mismo mapa 2.5D (el de abajo cuenta).
@@ -35,6 +35,7 @@ const ESCALERAS = ["U", "B"]
 const LARGO_ESCALERA = 2
 ## Lo que se ve de un jalón en el juego, más o menos (en casillas).
 const VISTA = {"sala": Vector2i(16, 10), "plataforma": Vector2i(20, 10)}
+const VISTA_PLATAFORMA_FULL = Vector2i(32, 18)
 ## Una casilla está "vacía" si no hay nada que hacer a esta distancia.
 const RADIO_INTERES = 5
 
@@ -138,6 +139,8 @@ const PLATAFORMA = [
 		"ayuda": "Hay que juntarlas todas para que la meta funcione."},
 	{"c": "G", "nombre": "Guardia", "icono": "res://assets/sprites/empleado_0.png", "marca": "",
 		"ayuda": "Camina sobre su plataforma. Tocarlo reinicia."},
+	{"c": "*", "nombre": "Punto de control", "icono": "", "marca": "PC",
+		"ayuda": "Checkpoint: si caes o tocas pinchos, regresas aquí (incluso entre rooms conectadas)."},
 	{"c": "O", "nombre": "Portal / Conexión", "icono": "", "marca": "PRT",
 		"ayuda": "Conecta con otra room o punto. Elige spawn, modo (al tocar o interactuar) y condición."},
 ]
@@ -593,7 +596,7 @@ static func nuevo(modo) -> Dictionary:
 	var m = {"version": 1, "nombre": "mi mapa 2d" if plano else "mi mapa", "modo": modo,
 		"piso": "piso_tierra", "musica": "escape.ogg", "objetivo": "", "intro": "",
 		"salida": 0, "salida_si": "", "salida_pista": "", "lugar": "", "region": "",
-		"ordenes": false, "bordes": false, "momento": "", "jugador": "", "fondo": "", "filas": filas,
+		"ordenes": false, "bordes": false, "pantalla_completa": false, "momento": "", "jugador": "", "fondo": "", "filas": filas,
 		"datos": {}, "variables": [], "cutscenes": [], "codigo": "", "camaras": [], "bloques_3d": []}
 	if plano:
 		m["filas"][h - 1] = "#".repeat(w)
@@ -621,6 +624,7 @@ static func normalizar(crudo, fondo = 0) -> Dictionary:
 	m["salida"] = int(crudo.get("salida", 0))
 	m["ordenes"] = bool(crudo.get("ordenes", false))
 	m["bordes"] = bool(crudo.get("bordes", false))
+	m["pantalla_completa"] = bool(crudo.get("pantalla_completa", false))
 	if not PISOS.has(m["piso"]):
 		m["piso"] = PISOS[0]
 	if not JUGADORES.has(m["jugador"]):

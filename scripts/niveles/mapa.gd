@@ -229,6 +229,7 @@ func _armar_plataforma():
 	hud.extra.add_child(juego)
 	juego.preparar(1)
 	juego.portal_cruzado.connect(_cruzar_portal_2d)
+	juego.checkpoint_respawn.connect(_volver_a_checkpoint_2d)
 	if Game.pila.is_empty():
 		juego.resuelto.connect(_superar)
 		juego.cerrado.connect(hud._al_menu)
@@ -255,6 +256,14 @@ func _cruzar_portal_2d(opciones: Dictionary):
 			spawn = Vector2i(int(p_dest["x"]), int(p_dest["y"]))
 	Sonido.efecto("escalera")
 	Game.cruzar_portal_room(dest_id, spawn, dest_planta, _estado(Vector2.ZERO, true))
+
+
+func _volver_a_checkpoint_2d(room_id: String, pos: Vector2i):
+	if terminado:
+		return
+	terminado = true
+	Sonido.efecto("alerta")
+	Game.cruzar_portal_room(room_id, pos, 0, _estado(Vector2.ZERO, true))
 
 
 func _abrir_plataforma(juego):

@@ -43,14 +43,22 @@ func _ready():
 	velo.color = Color(0.0, 0.04, 0.02, 0.9)
 	add_child(velo)
 	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var centro = CenterContainer.new()
-	add_child(centro)
-	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var llena = es_pantalla_completa()
 	var marco = PanelContainer.new()
-	marco.add_theme_stylebox_override("panel", UI.estilo(Color("06140d"), VERDE, 3))
-	centro.add_child(marco)
+	marco.add_theme_stylebox_override("panel", UI.estilo(Color("06140d"), VERDE, 2 if llena else 3))
+	if llena:
+		add_child(marco)
+		marco.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	else:
+		var centro = CenterContainer.new()
+		add_child(centro)
+		centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		centro.add_child(marco)
 	var col = VBoxContainer.new()
-	col.custom_minimum_size = Vector2(340, 0)
+	col.custom_minimum_size = Vector2(0, 0) if llena else Vector2(340, 0)
+	if llena:
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	marco.add_child(col)
 	_cabecera(col)
 	construir(col)
@@ -93,6 +101,10 @@ func _cabecera(col):
 
 
 # ------------------------------------------------------------ para redefinir
+func es_pantalla_completa() -> bool:
+	return false
+
+
 func titulo() -> String:
 	return "> COMPUTADORA"
 

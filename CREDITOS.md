@@ -8,11 +8,9 @@ Del prototipo anterior (eviecamila/kiukiu-escape). El fondo del menú tiene una
 firma "mertil" en la esquina: confirmar autoría o permiso antes de publicar.
 
 ## Música
-- `overworld.mp3` y `boss1.mp3`: eviecamila, generadas con Suno
-  (suno.com/song/5a3533cf-3bab-4866-8743-7cdf688243e8 y
-  suno.com/song/73210502-9661-4364-a97c-304d415333f2). **Antes de monetizar**,
-  confirmar que tienen derecho de uso comercial (en Suno depende del plan).
-- `menu`, `piano`, `sigilo` y `escape` (.ogg): provisionales, hechas para el prototipo.
+- `boss1.wav`, `coyeye.ogg`, `menu.ogg`, `overworld.wav` y `sigilo.ogg`:
+  música original de eviecamila.
+- `escape.ogg`, `granja.ogg` y `piano.ogg`: provisionales, hechas para el prototipo.
 
 ## Efectos de sonido (sin modificar los archivos)
 - "20110503_clucking.01.wav" de dobroide, https://freesound.org/s/120583/ ,

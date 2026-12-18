@@ -131,6 +131,7 @@ var room_actual = "principal"
 var estados_rooms = {}
 var variables_room = {}
 var spawn_pendiente = {}
+var checkpoint_2d = {}
 ## La computadora que el editor mandó a probar al laboratorio.
 var compu_prueba = {}
 var mapa_origen = "suelto"
@@ -477,6 +478,7 @@ func abrir_mapa(datos, origen, ruta = ""):
 	estados_rooms = {}
 	variables_room = {}
 	spawn_pendiente = {}
+	checkpoint_2d = {}
 	mapa_datos = mapa_raiz
 	mapa_origen = origen
 	mapa_ruta = ruta
@@ -495,6 +497,7 @@ func _olvidar_casetas():
 	estados_rooms = {}
 	variables_room = {}
 	spawn_pendiente = {}
+	checkpoint_2d = {}
 
 
 ## Obtiene los datos de una room del mapa multiroom actual.

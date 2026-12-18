@@ -8,7 +8,8 @@ const NOMBRES_SKIN = ["Blanco", "Café", "Negro", "Dorado"]
 ## A dónde regresa la B desde cada sección.
 const REGRESA = {"skins": "principal", "extras": "principal", "creditos": "extras",
 	"opciones": "principal", "pruebas": "opciones", "controles": "opciones",
-	"teclado": "controles", "mando": "controles"}
+	"teclado": "controles", "mando": "controles",
+	"editor_menu": "principal", "prototipos": "principal"}
 
 var col: VBoxContainer
 var guia
@@ -92,6 +93,10 @@ func _mostrar(seccion):
 			_creditos()
 		"pruebas":
 			_pruebas()
+		"editor_menu":
+			_editor_menu()
+		"prototipos":
+			_prototipos()
 	var ayuda = [["A", "Elegir"]]
 	if REGRESA.has(seccion):
 		ayuda.append(["B", "Volver"])
@@ -152,6 +157,28 @@ func _imagen_kiu():
 func _principal():
 	col.add_child(UI.imagen("res://assets/ui/logo.png", Vector2(0, 40)))
 	_nota("Título provisional · Prototipo · v%s" % Game.VERSION)
+	var primero = _boton("Escape", _mapa_mexico)
+	_boton("Editor", _ir.bind("editor_menu"))
+	_boton("Prototipos", _ir.bind("prototipos"))
+	_boton("Skins", _ir.bind("skins"))
+	_boton("Extras", _ir.bind("extras"))
+	_boton("Opciones", _ir.bind("opciones"))
+	if not OS.has_feature("web") and not OS.has_feature("mobile"):
+		_boton("Salir", _salir)
+	primero.grab_focus.call_deferred()
+
+
+func _editor_menu():
+	_titulo("Editor")
+	var primero = _boton("Editor de Chapters", _editor_chapters)
+	if Formato.editor_visible() or not Formato.listar().is_empty():
+		_boton("Mapas", _mapas)
+	_boton("Volver", _ir.bind("principal"))
+	primero.grab_focus.call_deferred()
+
+
+func _prototipos():
+	_titulo("Prototipos")
 	var primero = null
 	if Game.progreso > 0:
 		var texto = "Continuar campaña"
@@ -169,14 +196,16 @@ func _principal():
 		var cerrado = _boton("Roguelite: se abre al llegar a Sinaloa", Callable())
 		cerrado.disabled = true
 		cerrado.focus_mode = Control.FOCUS_NONE
-	if Formato.editor_visible() or not Formato.listar().is_empty():
-		_boton("Mapas", _mapas)
-	_boton("Skins", _ir.bind("skins"))
-	_boton("Extras", _ir.bind("extras"))
-	_boton("Opciones", _ir.bind("opciones"))
-	if not OS.has_feature("web") and not OS.has_feature("mobile"):
-		_boton("Salir", _salir)
+	_boton("Volver", _ir.bind("principal"))
 	primero.grab_focus.call_deferred()
+
+
+func _mapa_mexico():
+	Game.ir_a.emit("mapa_mexico")
+
+
+func _editor_chapters():
+	Game.ir_a.emit("editor_chapters")
 
 
 func _mapas():
@@ -214,7 +243,8 @@ func _extras():
 ## Las licencias CC BY obligan a dar crédito: no quites esta pantalla.
 func _creditos():
 	_titulo("Créditos", 18)
-	_nota("Música: eviecamila (hecha con Suno)")
+	_nota("Música original: eviecamila\n(boss1, coyeye, menu, overworld y sigilo)")
+	_nota("Música provisional: escape, granja y piano")
 	_nota("Fuente: Pixelify Sans, licencia SIL OFL 1.1")
 	_nota("Cacareos: «20110503_clucking.01.wav» de dobroide\nfreesound.org/s/120583 · CC BY 4.0")
 	_nota("Madera: «Hammer Wood Repeated .wav» de YevashenPillay\nfreesound.org/s/655915 · CC BY 4.0")

@@ -7,6 +7,7 @@ extends "res://scripts/ui/computadora.gd"
 ## Con vidas, cada caída (y cada reinicio a mano) cuesta una.
 
 signal portal_cruzado(opciones: Dictionary)
+signal checkpoint_respawn(room_id: String, pos: Vector2i)
 
 const Formato = preload("res://scripts/mapas/formato.gd")
 const Guion = preload("res://scripts/mapas/guion.gd")
@@ -138,7 +139,27 @@ func usar_mapa(m: Dictionary):
 	fondo = m.get("fondo", "")
 
 
+func es_pantalla_completa() -> bool:
+	if bool(room_datos.get("pantalla_completa", false)):
+		return true
+	if not Game.mapa_raiz.is_empty() and bool(Game.mapa_raiz.get("pantalla_completa", false)):
+		return true
+	return false
+
+
+func _columnas_vista() -> int:
+	return Formato.VISTA_PLATAFORMA_FULL.x if es_pantalla_completa() else COLUMNAS
+
+
+func _filas_vista() -> int:
+	return Formato.VISTA_PLATAFORMA_FULL.y if es_pantalla_completa() else FILAS
+
+
 func titulo() -> String:
+	if es_pantalla_completa():
+		var nom = str(room_datos.get("nombre", "")).strip_edges()
+		if nom != "":
+			return "> " + nom.to_upper()
 	return "> SIMULACIÓN 2D"
 
 
@@ -153,7 +174,12 @@ func ayuda() -> Array:
 
 func construir(col):
 	area = Control.new()
-	area.custom_minimum_size = Vector2(480, 240)
+	if es_pantalla_completa():
+		area.custom_minimum_size = Vector2(480, 270)
+		area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	else:
+		area.custom_minimum_size = Vector2(480, 240)
 	area.clip_contents = true
 	area.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	area.draw.connect(_dibujar)
@@ -215,6 +241,11 @@ func reiniciar():
 			lugar = _parado_en(sx, sy)
 			if _letra(sx, sy) == "O":
 				portal_bloqueado = Vector2i(sx, sy)
+	elif not Game.checkpoint_2d.is_empty() and str(Game.checkpoint_2d.get("room", "")) == Game.room_actual:
+		var cx = int(Game.checkpoint_2d.get("x", -1))
+		var cy = int(Game.checkpoint_2d.get("y", -1))
+		if cx >= 0 and cy >= 0 and cx < columnas and cy < mapa.size():
+			lugar = _parado_en(cx, cy)
 	rapidez = Vector2.ZERO
 	en_suelo = false
 	pedir_salto = 0.0
@@ -513,6 +544,14 @@ func _revisar():
 					completar("> CONDICIÓN DESBLOQUEADA")
 					return
 				estado_lbl.text = "Faltan fichas: %d" % (fichas - tomadas.size())
+			if cosa == "*":
+				var cp_room = str(Game.checkpoint_2d.get("room", ""))
+				var cp_x = int(Game.checkpoint_2d.get("x", -1))
+				var cp_y = int(Game.checkpoint_2d.get("y", -1))
+				if cp_room != Game.room_actual or cp_x != columna or cp_y != fila:
+					Game.checkpoint_2d = {"room": Game.room_actual, "x": columna, "y": fila}
+					Sonido.efecto("checkpoint")
+					estado_lbl.text = "Punto de control guardado."
 			if cosa == "O":
 				var cel = Vector2i(columna, fila)
 				if cel == portal_bloqueado:
@@ -568,22 +607,45 @@ func _caer():
 	caidas += 1
 	if quitar_vida("SIN VIDAS"):
 		return
+	if not Game.checkpoint_2d.is_empty():
+		var cp_room = str(Game.checkpoint_2d.get("room", ""))
+		if cp_room != "" and cp_room != Game.room_actual:
+			terminado = true
+			var cp_pos = Vector2i(int(Game.checkpoint_2d.get("x", 0)), int(Game.checkpoint_2d.get("y", 0)))
+			checkpoint_respawn.emit(cp_room, cp_pos)
+			return
 	Sonido.efecto("alerta")
 	reiniciar()
 	estado_lbl.text = "Caídas: %d. Otra vez." % caidas
 
 
+var _origen_escala = Vector2.ZERO
+var _factor_escala = 1.0
+
+
 func _dibujar():
-	var ancho_vista = COLUMNAS * CELDA
-	var alto_vista = FILAS * CELDA
+	var cols_v = _columnas_vista()
+	var filas_v = _filas_vista()
+	var ancho_vista = cols_v * CELDA
+	var alto_vista = filas_v * CELDA
+	if es_pantalla_completa() and area.size.x > 0 and area.size.y > 0:
+		_factor_escala = minf(area.size.x / float(ancho_vista), area.size.y / float(alto_vista))
+		_origen_escala = Vector2(
+			floorf((area.size.x - ancho_vista * _factor_escala) * 0.5),
+			floorf((area.size.y - alto_vista * _factor_escala) * 0.5))
+		area.draw_rect(Rect2(Vector2.ZERO, area.size), Color("06140d"))
+		area.draw_set_transform(_origen_escala, 0.0, Vector2(_factor_escala, _factor_escala))
+	else:
+		_factor_escala = 1.0
+		_origen_escala = Vector2.ZERO
 	var tope = maxf(0.0, columnas * CELDA - ancho_vista)
 	desfase = clampf(floorf(lugar.x + ANCHO / 2.0 - ancho_vista / 2.0), 0.0, tope)
 	_seguir_en_alto(alto_vista)
-	_dibujar_fondo(ancho_vista, alto_vista)
+	_dibujar_fondo(ancho_vista, alto_vista, cols_v, filas_v)
 	var primera = int(desfase / CELDA)
 	var arriba = int(desfase_y / CELDA)
-	for fila in range(arriba, mini(mapa.size(), arriba + FILAS + 1)):
-		for columna in range(primera, mini(columnas, primera + COLUMNAS + 1)):
+	for fila in range(arriba, mini(mapa.size(), arriba + filas_v + 1)):
+		for columna in range(primera, mini(columnas, primera + cols_v + 1)):
 			var cosa = mapa[fila][columna]
 			var cuadro = Rect2(columna * CELDA - desfase, fila * CELDA - desfase_y, CELDA, CELDA)
 			if cosa == "#":
@@ -604,6 +666,19 @@ func _dibujar():
 				# Se ve apagada mientras falten fichas.
 				var tinte = Color.WHITE if tomadas.size() >= fichas else Color(1, 1, 1, 0.4)
 				area.draw_texture_rect(dibujos["meta"], cuadro, false, tinte)
+			elif cosa == "*":
+				var activo = str(Game.checkpoint_2d.get("room", "")) == Game.room_actual and int(Game.checkpoint_2d.get("x", -1)) == columna and int(Game.checkpoint_2d.get("y", -1)) == fila
+				var col_pc = Color("6dff9a") if activo else Color("ffd23f")
+				var pulso_pc = 0.75 + 0.25 * sin(vida * 5.0 + columna)
+				var mastil = Rect2(cuadro.position.x + 5, cuadro.position.y + 3, 2, CELDA - 3)
+				area.draw_rect(mastil, Color("d8e2dc"))
+				var bandera = PackedVector2Array([
+					Vector2(cuadro.position.x + 7, cuadro.position.y + 4),
+					Vector2(cuadro.position.x + CELDA - 4, cuadro.position.y + 9),
+					Vector2(cuadro.position.x + 7, cuadro.position.y + 14)])
+				area.draw_colored_polygon(bandera, Color(col_pc, 0.85 * pulso_pc))
+				if activo:
+					area.draw_rect(cuadro.grow(-2.0), Color(col_pc, 0.22 * pulso_pc))
 			elif cosa == "O":
 				var pop = portales_datos.get(Vector2i(columna, fila), {})
 				var es_interact = pop.get("activacion", "on_touch") == "on_interact"
@@ -630,10 +705,11 @@ func _dibujar():
 	elif not en_suelo:
 		cuadro_yo = mini(1, cuadros - 1)
 	_dibujar_persona("yo%d" % cuadro_yo, lugar, hacia, forma, rebote)
+	area.draw_set_transform(Vector2.ZERO)
 
 
 ## El fondo elegido, avanzando más lento que el mapa; sin fondo, la rejilla.
-func _dibujar_fondo(ancho_vista, alto_vista):
+func _dibujar_fondo(ancho_vista, alto_vista, cols_v = COLUMNAS, filas_v = FILAS):
 	if dibujos.has("fondo"):
 		var textura: Texture2D = dibujos["fondo"]
 		var medida = textura.get_size()
@@ -646,9 +722,9 @@ func _dibujar_fondo(ancho_vista, alto_vista):
 	area.draw_rect(Rect2(0, 0, ancho_vista, alto_vista), Color("0a1c22"))
 	var corrimiento = fposmod(-desfase, CELDA)
 	var corrimiento_y = fposmod(-desfase_y, CELDA)
-	for i in COLUMNAS + 1:
+	for i in cols_v + 1:
 		area.draw_rect(Rect2(corrimiento + i * CELDA, 0, 1, alto_vista), Color("12313a"))
-	for i in FILAS + 1:
+	for i in filas_v + 1:
 		area.draw_rect(Rect2(0, corrimiento_y + i * CELDA, ancho_vista, 1), Color("12313a"))
 
 
@@ -676,9 +752,13 @@ func _dibujar_ficha(centro: Vector2):
 func _dibujar_persona(dibujo, donde: Vector2, hacia, estira: Vector2, rebote):
 	var pies = Vector2(floorf(donde.x + ANCHO / 2.0 - desfase), floorf(donde.y + ALTO - desfase_y))
 	area.draw_rect(Rect2(pies.x - 7, pies.y - 2, 14, 2), Color(0, 0, 0, 0.35))
-	area.draw_set_transform(pies - Vector2(0, rebote), 0.0, Vector2(hacia * estira.x, estira.y))
+	var xform = Transform2D.IDENTITY.scaled(Vector2(_factor_escala, _factor_escala))
+	xform.origin = _origen_escala
+	var local_xform = Transform2D.IDENTITY.scaled(Vector2(hacia * estira.x, estira.y))
+	local_xform.origin = pies - Vector2(0, rebote)
+	area.draw_set_transform_matrix(xform * local_xform)
 	var medida: Vector2 = dibujos[dibujo].get_size()
 	if medida.y > 28.0:
 		medida *= 24.0 / medida.y
 	area.draw_texture_rect(dibujos[dibujo], Rect2(-floorf(medida.x / 2.0), -medida.y, medida.x, medida.y), false)
-	area.draw_set_transform(Vector2.ZERO)
+	area.draw_set_transform(_origen_escala, 0.0, Vector2(_factor_escala, _factor_escala))
